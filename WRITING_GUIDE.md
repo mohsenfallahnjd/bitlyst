@@ -58,8 +58,9 @@ The model posts are the early ones: [Docker in 2 minutes](docs/docker-in-2-minut
 1. **First person only for things that really happened.** Made-up scenarios use "picture…" and "you". Never invent people, quotes or events.
 2. **Short paragraphs.** 1–3 sentences.
 3. **Explain like a colleague.** Use "you". No "one must", "it is important to note", "simply", "just", "obviously".
-4. **Be honest about stakes.** If it only matters in hot loops, say so plainly.
-5. **Back claims with evidence.** Numbers come from a measurement (say what, where, how), a spec link, or a runnable snippet. Never invent figures.
+4. **Friendly, like talking to a friend over coffee.** Warm and relaxed, never stiff or academic. Open with a relatable scene ("Picture this: …"), ask the reader questions ("So what happened?"), use everyday words ("read every row" before "full table scan"), and keep one everyday picture (a cookbook, a phone book) through the whole post. Short words beat long ones. If a sentence sounds like a textbook, rewrite it the way you'd say it out loud.
+5. **Be honest about stakes.** If it only matters in hot loops, say so plainly.
+6. **Back claims with evidence.** Numbers come from a measurement (say what, where, how), a spec link, or a runnable snippet. Never invent figures.
 
 ---
 
@@ -141,6 +142,7 @@ Career, teamwork and opinion posts (for example `ai-is-your-junior-developer.mdx
 - [ ] One concept only; roughly 400–800 words before "Going deeper".
 - [ ] Deep details (full tables, flags, internals, caveats) are in an optional `<DeepDive>` at the end, and the core makes sense without it.
 - [ ] Every term is explained in plain words the first time.
+- [ ] It reads friendly and conversational, the way you'd explain it to a friend, not like a textbook.
 - [ ] Ends with "Say it in an interview" (pull quote) and a cheat sheet / TL;DR.
 - [ ] Numbers are measured or sourced, and only the ones that make the point.
 - [ ] Anything told as "I" really happened; made-up scenarios use "picture…" / "you".

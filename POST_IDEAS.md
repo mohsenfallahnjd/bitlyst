@@ -63,9 +63,6 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 - [ ] **The N+1 query problem**
   - Model: one trip to the shop per item instead of one trip with a list.
   - Why: the most common backend performance bug; frontend devs hit it in server components too.
-- [ ] **Database indexes in 2 minutes**
-  - Model: the index at the back of a book; fast to look up, costs pages and upkeep.
-  - Why: asked in every full-stack interview; same shape as `docker-in-2-minutes`.
 - [ ] **Rate limiting: the token bucket**
   - Model: a bucket refills at a fixed rate; each request spends a token, an empty bucket means 429.
   - Why: pairs with `debounce-vs-throttle` (client side vs server side).
@@ -97,6 +94,8 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 ## Writing
 
 ## Published
+
+- [x] **Database indexes: the back page of the book** (Engineering #3) → `database-indexes-explained`
 
 - [x] **A Philosophy of Software Design** (Book Bites #1) → `a-philosophy-of-software-design-book-summary`
 
