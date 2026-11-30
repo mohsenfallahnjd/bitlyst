@@ -95,6 +95,8 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **Next.js memory leak: the timer that kept every request** (Next.js Field Notes #5) → `nextjs-ssr-memory-leak-timer`
+
 - [x] **Database indexes: the back page of the book** (Engineering #3) → `database-indexes-explained`
 
 - [x] **A Philosophy of Software Design** (Book Bites #1) → `a-philosophy-of-software-design-book-summary`
