@@ -1,0 +1,123 @@
+---
+title: "AsyncLocalStorage: A Name Badge for Every Request"
+seoTitle: "AsyncLocalStorage in Node.js Explained Simply"
+summary: "AsyncLocalStorage in Node.js gives each request its own data that follows it through every await. Learn how it works and how Next.js cookies() uses it."
+publishedTime: "2026-12-01"
+level: "intermediate"
+cover: "/assets/asynclocalstorage-cover.jpg"
+coverAlt: "AI-generated illustration. Same badge in every room, without anyone handing it over."
+tags: ["nodejs", "nextjs", "async", "javascript", "interview"]
+---
+
+Have you ever wondered how `cookies()` in Next.js knows *which* user's cookies to give you? You never pass it the request. You call it from deep inside some component, and somehow it knows.
+
+Your server is handling hundreds of requests at the same time. So how does it keep them apart? The answer is **AsyncLocalStorage**, a small Node.js tool with a big job.
+
+## The whole idea in one picture
+
+Think of a big conference. At the door, every guest gets a **name badge**. Wherever they go after that, any room, any talk, any coffee line, anyone can glance at the badge and know who they are. Nobody has to walk next to them shouting their name.
+
+> AsyncLocalStorage pins a name badge on a request at the start. Any code that runs for that request, even after an `await` or a timer, can read the badge.
+
+That's the whole idea. The rest is how Node keeps the badges from getting mixed up.
+
+## The problem it solves
+
+Say you want every log line to include the request ID. Without a badge, you have to pass it by hand into every function:
+
+```ts
+async function handle(req) {
+  const requestId = req.id;
+  await loadUser(requestId);   // pass it
+  await loadOrders(requestId); // pass it again
+}
+// ...and loadUser passes it on, and so on, forever
+```
+
+That's like carrying someone's name on a sign behind them all day. It works, but every function has to take the sign and hand it on, even if it doesn't care.
+
+![AI-generated illustration. Passing it by hand works, until the tenth function that has to carry it.](/assets/asynclocalstorage-prop-drilling.jpg)
+
+## How it works
+
+You create one storage, put the badge on at the start of a request with `run()`, and read it anywhere with `getStore()`:
+
+```ts
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const als = new AsyncLocalStorage();
+const log = (msg) => console.log(`[${als.getStore()?.requestId}] ${msg}`);
+
+async function loadUser() {
+  await new Promise((r) => setTimeout(r, 10));
+  log("loaded user"); // no requestId passed in!
+}
+
+for (const id of ["a1", "b2"]) {
+  als.run({ requestId: id }, async () => {
+    log("start");
+    await loadUser();
+    log("done");
+  });
+}
+```
+
+Output:
+
+```txt
+[a1] start
+[b2] start
+[a1] loaded user
+[a1] done
+[b2] loaded user
+[b2] done
+```
+
+Both requests run at the same time, but **each one keeps its own badge**, even across the `await` and the timer. Outside `run()`, `getStore()` gives you `undefined`. There's no badge if you never came through the door.
+
+How does Node pull this off? Every time your code schedules something for later (a promise, a `setTimeout`, a network call), Node **copies the current badge onto it**. When that work runs later, the badge is put back on. That's why it survives every hop.
+
+## In practice
+
+You probably use it already without knowing:
+
+- **Next.js** runs each request inside AsyncLocalStorage. That's how `cookies()`, `headers()` and `after()` know which request they belong to.
+- **Logging and tracing** tools (like OpenTelemetry) use it to stamp every log and span with the right request.
+- **Your own code** can use it for request IDs, the current user, or a per-request database transaction.
+
+One honest catch: since Node copies the badge onto every timer and promise, **a long timer keeps the whole request in memory** until it fires. That's exactly what caused a 5 GB leak in [the timer that kept every request](/p/nextjs-ssr-memory-leak-timer). Keep what you put in the store small, and be careful with long timers during a request.
+
+## Say it in an interview
+
+> "AsyncLocalStorage is Node's way to keep per-request data without passing it through every function. You call `run(store, fn)` at the start of a request, and anything inside it, even after `await` or a `setTimeout`, can read the same data with `getStore()`. Node does this by copying the current context onto every async task it schedules. Next.js uses it for `cookies()` and `headers()`. The catch is that pending timers keep that context alive, so long timers can hold requests in memory."
+
+## Cheat sheet
+
+| Question | Short answer |
+|---|---|
+| What is it? | Per-request data that follows async code |
+| Put the badge on | `als.run(store, fn)` |
+| Read the badge | `als.getStore()` |
+| Outside `run()`? | `undefined` |
+| Who uses it? | Next.js `cookies()` / `headers()`, logging, tracing |
+| The catch | Pending timers and promises keep the store alive |
+
+<DeepDive>
+
+### Why not a global variable?
+
+A global works when there's one request at a time. Node handles many at once on a single thread: request A hits an `await`, request B runs, then A continues. A global would hold B's data by then. AsyncLocalStorage gives each chain of async work its own value.
+
+### `run()` vs `enterWith()`
+
+`run(store, fn)` puts the badge on only for `fn` and everything it schedules, then takes it off. `enterWith(store)` puts it on for the rest of the current synchronous code and has no clear end, so it's easy to leak into places you didn't expect. Prefer `run()`.
+
+### Beyond Node
+
+Deno, Bun and Cloudflare Workers support `AsyncLocalStorage` too. There's also a TC39 proposal, [AsyncContext](https://github.com/tc39/proposal-async-context), to add the same idea to JavaScript itself, including browsers.
+
+### Further reading
+
+- [Node.js docs: AsyncLocalStorage](https://nodejs.org/api/async_context.html#class-asynclocalstorage)
+
+</DeepDive>
