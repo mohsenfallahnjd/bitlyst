@@ -95,6 +95,11 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **Is AI really faster and cheaper for building products?** (article) → `is-ai-really-faster-and-cheaper`
+- [x] **How to build an MCP server in 30 lines of TypeScript** → `how-to-build-an-mcp-server`
+
+- [x] **What is MCP? The USB-C port for AI** → `mcp-explained`
+
 - [x] **AsyncLocalStorage: a name badge for every request** → `asynclocalstorage-explained`
 
 - [x] **Next.js memory leak: the timer that kept every request** (Next.js Field Notes #5) → `nextjs-ssr-memory-leak-timer`

@@ -1,0 +1,62 @@
+---
+title: "Is AI Really Faster and Cheaper for Building Products?"
+summary: "AI makes the first 80% of a product wildly faster and cheaper—and can quietly make the last 20% slower if nobody owns the design. Here is the honest trade-off."
+publishedTime: "2026-12-02"
+publishOrder: 2
+level: "beginner"
+cover: "/assets/ai-faster-cheaper-cover.jpg"
+coverAlt: "AI-generated illustration. Launching fast is easy; keeping the ship flying still takes a toolbox."
+tags: ["ai", "engineering", "product", "career", "opinion"]
+---
+
+Every week there's a post about someone building a whole SaaS app in a weekend with AI. It's easy to look at that and ask: **is AI really a faster and cheaper way to build a product?**
+
+The honest answer is **yes—and no.** It depends on whether you're talking about *getting to a demo* or *running a real product six months later*.
+
+## Where AI really is faster and cheaper
+
+Let's give credit where it's due. For the first stretch of a product, AI is a massive speed-up:
+
+- **Prototypes and demos.** Turning a rough idea into a clickable screen you can show users used to take days. Now it takes an afternoon.
+- **Boilerplate and glue code.** Forms, CRUD endpoints, config files, migrations, tests for obvious cases—AI eats through the boring parts so you don't have to.
+- **Unfamiliar ground.** Need a quick script in a language you barely use, or a first pass at a new API? AI gets you past the blank-page problem in minutes.
+
+If your goal is to test whether anyone even wants your idea, AI is genuinely cheaper and faster than anything we had before.
+
+## The hidden bill: the last 20%
+
+So where does the "cheaper" story start to crack? Right after the demo works.
+
+Picture an **iceberg**. The shiny tip above the water is the UI and the happy path—the part AI generates in twenty minutes. Everything below the water is what makes a real product survive: permissions, edge cases, data integrity, error handling, performance, and changing a feature without breaking three others.
+
+![AI-generated illustration. AI builds the tip above the water fast; the real cost lives underneath.](/assets/ai-faster-cheaper-iceberg.jpg)
+
+When teams let AI write huge chunks of code without someone steering the design, three costs show up fast:
+
+- **Review fatigue.** Generating 500 lines takes ten seconds. Reading 500 lines carefully enough to spot a subtle auth bug or race condition still takes a human brain.
+- **Code nobody understands.** When a bug hits production at 2 a.m., "the AI wrote that file" doesn't fix it. You still pay the time to understand it—you just pay it later, with interest.
+- **Drift and duplication.** AI is great at solving the prompt in front of it, not at remembering the quiet rules of your whole codebase. Left unchecked, you end up with three slightly different ways to do the same thing.
+
+That's why [AI works best as a junior developer](/p/ai-is-your-junior-developer): fast hands, endless energy, still needs a senior to own the architecture and say "no, don't do it that way."
+
+## Typing was never the real bottleneck
+
+This is the part most hype posts miss. Building a product was never mostly about how fast fingers hit a keyboard.
+
+The hard parts have always been:
+
+- **Figuring out what to build** (and what *not* to build).
+- **Keeping the system simple** as requirements change.
+- **Knowing it's right** before real users and real money touch it.
+
+AI makes *typing* nearly free. It does not make *thinking*, *verifying*, or *owning the outcome* free.
+
+## So when is AI actually cheaper?
+
+You get the real speed-up—without the hangover—when you pair AI with clear guardrails:
+
+- **Use it aggressively for discovery.** Prototype fast, throw away what doesn't stick, and don't fall in love with throwaway code.
+- **Keep changes small.** Asking AI for one well-scoped function or component with a test is fast to review and safe to ship. Asking it to "build the whole billing system" is how you buy a month of debugging.
+- **Keep a human owning the design.** Someone on the team still needs to understand how the pieces fit together and hold the line on simplicity.
+
+AI really can make building a product faster and cheaper. It just doesn't replace engineering—it rewards the teams who already know how to do it well.
