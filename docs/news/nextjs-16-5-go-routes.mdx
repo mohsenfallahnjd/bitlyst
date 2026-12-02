@@ -50,16 +50,32 @@ It mirrors `route.ts` conventions: export `GET`, `POST`, `PUT`, `PATCH`, `DELETE
 
 In `next dev`, Turbopack watches your `.go` files and recompiles only the route you edited. In `next build`, Next.js compiles all `route.go` handlers into a single static binary — so production doesn't even need Go installed.
 
-## Why it matters (and the numbers)
+## Why it matters for software engineering
 
-React and TypeScript aren't going anywhere. The pitch is targeted: when a single endpoint is CPU-heavy or high-throughput (a webhook receiver, streaming proxy, or data pipeline), you no longer have to spin up a second microservice and deploy pipeline just to write it in Go.
+For years, using a second language on the backend meant a painful tradeoff: spin up a separate microservice, maintain a second repo and CI pipeline, wire up routing, and deal with deployment overhead. So most teams kept *everything* in TypeScript on Node.js — even the one or two endpoints that really didn't belong there.
 
-Two benchmarks from the Next.js team stand out:
+`route.go` changes that architecture decision. You can now pick **the right language for a single hot route** without splitting your app into microservices. And with AI coding agents making it much easier to write and maintain idiomatic Go alongside TypeScript, the old "context-switching tax" is shrinking fast.
+
+## Server efficiency and real-world cost
+
+Node.js is great for React rendering and everyday I/O, but under heavy CPU work or high concurrency, a single-threaded JS runtime pays a real tax in memory, garbage collection, and CPU time.
+
+Go compiles to a small static binary with a lightweight concurrency model (goroutines) and a fast networking stack. In the Next.js team's benchmarks, the difference is hard to ignore:
 
 - **`route.go` vs `route.ts`:** Across 200 requests on a production workload, active CPU time dropped from **23.4s to 4.5s** (**81% less CPU**, over 5× lower).
 - **Rewriting `next start` in Go:** Passing `next start --experimental-new-server` runs a new Go-based production server that owns the public port and invokes `route.go` directly without hopping through Node.js — lifting throughput from **5,956 to 25,818 req/s** (**4.3× higher**) and cutting p99 latency by **59%**.
 
-They also note Rust is on the roadmap after Go.
+On modern cloud and serverless pricing — where you pay for active CPU, memory, or container count — running hot paths (webhooks, streaming proxies, data pipelines) in compiled native code directly means **lower server bills and steadier tail latency**. Rust is also on the roadmap after Go.
+
+## Why Go is worth learning as a frontend developer
+
+Even if you identify as a frontend engineer, Go is quietly becoming part of your daily stack:
+
+- **esbuild** is written in Go.
+- **TypeScript 7's native compiler** is being ported to Go.
+- Now **Next.js itself** is adding `route.go` and rewriting `next start` in Go.
+
+TypeScript isn't going anywhere for UI and product code, and you don't need to become a systems engineer overnight. But learning Go's basics — especially `net/http`, structs, and error handling — is quickly turning from a "nice to have" into a practical advantage for frontend and full-stack developers.
 
 ## What else shipped in Next.js 16.5
 
