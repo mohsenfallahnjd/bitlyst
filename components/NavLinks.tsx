@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const NAV = [
   { label: "Posts", href: "/posts" },
+  { label: "News", href: "/news" },
   { label: "Series", href: "/series" },
   { label: "Topics", href: "/tags" },
   // About is in the footer too — drop it from the header on small phones to keep it on one line

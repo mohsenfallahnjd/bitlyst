@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { loadMarkdownDocs } from "@/lib/mdSource";
+import { loadMarkdownDocs, loadNewsDocs } from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics, getPostsByTopic, MIN_INDEXABLE_POSTS } from "@/lib/tags";
 
@@ -7,12 +7,16 @@ const site = "https://bitlyst.blog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = loadMarkdownDocs();
+  const news = loadNewsDocs();
   const latest = posts[0]?.modifiedTime || posts[0]?.publishedTime;
   const lastPost = latest ? new Date(latest) : new Date();
+  const latestNews = news[0]?.modifiedTime || news[0]?.publishedTime;
+  const lastNews = latestNews ? new Date(latestNews) : lastPost;
 
   const base: MetadataRoute.Sitemap = [
     { url: site, lastModified: lastPost, changeFrequency: "daily", priority: 1 },
     { url: `${site}/posts`, lastModified: lastPost, changeFrequency: "daily", priority: 0.9 },
+    { url: `${site}/news`, lastModified: lastNews, changeFrequency: "daily", priority: 0.8 },
     { url: `${site}/tags`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.6 },
     { url: `${site}/series`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.7 },
     { url: `${site}/about`, changeFrequency: "monthly", priority: 0.4 },
@@ -55,5 +59,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
 
-  return [...base, ...postEntries, ...topicEntries, ...seriesEntries];
+  const newsEntries: MetadataRoute.Sitemap = news.map((n) => ({
+    url: `${site}/news/${n.slug}`,
+    lastModified: new Date(n.modifiedTime || n.publishedTime || Date.now()),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  return [...base, ...postEntries, ...newsEntries, ...topicEntries, ...seriesEntries];
 }

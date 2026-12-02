@@ -1,12 +1,12 @@
-import { type DocMeta, loadMarkdownDocs } from "@/lib/mdSource";
+import { type DocMeta, loadMarkdownDocs, loadNewsDocs } from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics, MIN_INDEXABLE_POSTS } from "@/lib/tags";
 
 const SITE = "https://bitlyst.blog";
 
-function postLine(p: DocMeta): string {
+function postLine(p: DocMeta, basePath = "/p"): string {
   const title = p.seoTitle ?? p.title;
-  const url = `${SITE}/p/${p.slug}`;
+  const url = `${SITE}${basePath}/${p.slug}`;
   const bits = [p.summary?.trim()].filter(Boolean);
   if (p.tags?.length) {
     bits.push(`Tags: ${p.tags.join(", ")}`);
@@ -24,6 +24,7 @@ function postLine(p: DocMeta): string {
 /** Concise index for AI agents and LLM crawlers ([llms.txt](https://llmstxt.org/)). */
 export function buildLlmsTxt(): string {
   const posts = loadMarkdownDocs();
+  const news = loadNewsDocs();
   const series = getAllSeries(posts).filter((s) => s.parts.length > 0);
   const topics = getAllTopics(posts).filter((t) => t.count >= MIN_INDEXABLE_POSTS);
 
@@ -37,6 +38,7 @@ export function buildLlmsTxt(): string {
     "## Site index",
     "",
     `- [All posts](${SITE}/posts)`,
+    `- [News](${SITE}/news)`,
     `- [RSS](${SITE}/rss.xml)`,
     `- [Sitemap](${SITE}/sitemap.xml)`,
     `- [Full article text for agents](${SITE}/llms-full.txt)`,
@@ -47,8 +49,12 @@ export function buildLlmsTxt(): string {
     "",
     "Newest first. Titles use `seoTitle` when the on-page headline is a story hook.",
     "",
-    ...posts.map(postLine),
+    ...posts.map((p) => postLine(p, "/p")),
   ];
+
+  if (news.length > 0) {
+    lines.push("", "## News", "", "Short takes on releases and web ecosystem updates.", "", ...news.map((n) => postLine(n, "/news")));
+  }
 
   if (series.length > 0) {
     lines.push("", "## Series", "", "Read in `seriesOrder` within each series page.");

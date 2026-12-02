@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import CoverArt from "@/components/CoverArt";
+import FreshNewsStrip from "@/components/FreshNewsStrip";
 import NewsletterForm from "@/components/NewsletterForm";
 import PixelSprite from "@/components/PixelSprite";
 import PostCard, { PostStatsLine } from "@/components/PostCard";
 import PostTransition from "@/components/PostTransition";
 import { TotalReads } from "@/components/StatCounts";
 import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_WIDTH } from "@/lib/cover";
-import { loadMarkdownDocs, toSummary } from "@/lib/mdSource";
+import { loadMarkdownDocs, loadNewsDocs, toSummary } from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
 
 export const metadata: Metadata = {
@@ -37,6 +38,9 @@ function SectionTitle({ children, href, more }: { children: React.ReactNode; hre
 
 export default async function HomePage() {
   const all = loadMarkdownDocs();
+  const recentNews = loadNewsDocs()
+    .slice(0, 3)
+    .map(({ slug, title, publishedTime }) => ({ slug, title, publishedTime }));
 
   const [featured, ...rest] = all;
   const latest = rest.slice(0, 8);
@@ -113,6 +117,9 @@ export default async function HomePage() {
           </Link>
         </section>
       )}
+
+      {/* Latest news (auto-hides on client after 14 days) */}
+      {recentNews.length > 0 && <FreshNewsStrip items={recentNews} />}
 
       {/* Latest */}
       <section>

@@ -28,6 +28,8 @@ export type DocMeta = {
   coverAlt?: string;
   /** newsletters/sites that featured the post, shown as a badge on the post and listed on /about */
   featuredIn?: { name: string; url: string }[];
+  /** official source links for news briefs (release posts, RFCs, changelogs) */
+  sources?: { label: string; url: string }[];
 };
 
 /** DocMeta without the body — what list UIs (and client components) need. */
@@ -38,6 +40,7 @@ export function toSummary({ content: _content, ...rest }: DocMeta): PostSummary 
 }
 
 const BLOG_DIR = path.join(process.cwd(), "docs");
+const NEWS_DIR = path.join(process.cwd(), "docs", "news");
 const DEFAULT_AUTHORS = [{ name: "Mohsen Fallahnejad", url: "https://themohsen.me", avatar: "/mohsen-pic.png" }];
 
 function calcReadingTime(content: string): number {
@@ -69,17 +72,20 @@ function parseDoc(slug: string, src: string): DocMeta {
     cover: (data.cover as string | undefined) ?? undefined,
     coverAlt: (data.coverAlt as string | undefined) ?? undefined,
     featuredIn: (data.featuredIn as DocMeta["featuredIn"]) ?? undefined,
+    sources: (data.sources as DocMeta["sources"]) ?? undefined,
   };
 }
 
-/** Read all Markdown posts (already provided) */
-export function loadMarkdownDocs(): DocMeta[] {
-  const entries = fs.readdirSync(BLOG_DIR);
+function loadDocsFromDir(dir: string): DocMeta[] {
+  if (!fs.existsSync(dir)) {
+    return [];
+  }
+  const entries = fs.readdirSync(dir);
   return entries
     .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
     .map((file) => {
       const slug = file.replace(/\.(md|mdx)$/, "");
-      const src = fs.readFileSync(path.join(BLOG_DIR, file), "utf8");
+      const src = fs.readFileSync(path.join(dir, file), "utf8");
       return parseDoc(slug, src);
     })
     .filter((p) => !p.draft)
@@ -91,14 +97,13 @@ export function loadMarkdownDocs(): DocMeta[] {
     );
 }
 
-/** ✅ Load a single post by its slug */
-export function loadMarkdownBySlug(slug: string): DocMeta | null {
-  // only top-level files in docs/ are published; rejects "_archive/x" and "../x"
+function loadDocBySlugFromDir(dir: string, slug: string): DocMeta | null {
+  // only top-level files in the directory are published; rejects "_archive/x" and "../x"
   if (path.basename(slug) !== slug) {
     return null;
   }
 
-  const file = ["md", "mdx"].map((ext) => path.join(BLOG_DIR, `${slug}.${ext}`)).find((f) => fs.existsSync(f));
+  const file = ["md", "mdx"].map((ext) => path.join(dir, `${slug}.${ext}`)).find((f) => fs.existsSync(f));
   if (!file) {
     return null;
   }
@@ -106,4 +111,24 @@ export function loadMarkdownBySlug(slug: string): DocMeta | null {
   const src = fs.readFileSync(file, "utf8");
   const doc = parseDoc(slug, src);
   return doc.draft ? null : doc;
+}
+
+/** Read all evergreen Markdown posts in docs/ */
+export function loadMarkdownDocs(): DocMeta[] {
+  return loadDocsFromDir(BLOG_DIR);
+}
+
+/** Load a single evergreen post by its slug */
+export function loadMarkdownBySlug(slug: string): DocMeta | null {
+  return loadDocBySlugFromDir(BLOG_DIR, slug);
+}
+
+/** Read all news briefs in docs/news/ */
+export function loadNewsDocs(): DocMeta[] {
+  return loadDocsFromDir(NEWS_DIR);
+}
+
+/** Load a single news brief by its slug */
+export function loadNewsBySlug(slug: string): DocMeta | null {
+  return loadDocBySlugFromDir(NEWS_DIR, slug);
 }
