@@ -95,6 +95,7 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **Race Condition Explained: How to Find and Fix It** → `race-condition-explained`
 - [x] **Is AI really faster and cheaper for building products?** (article) → `is-ai-really-faster-and-cheaper`
 - [x] **How to build an MCP server in 30 lines of TypeScript** → `how-to-build-an-mcp-server`
 
