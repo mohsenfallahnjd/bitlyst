@@ -95,6 +95,7 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **Does AI Actually Learn? Human vs Machine Learning** → `does-ai-actually-learn`
 - [x] **Why "Works on My Machine" Happens (And How to Fix It)** → `works-on-my-machine`
 - [x] **Race Condition Explained: How to Find and Fix It** → `race-condition-explained`
 - [x] **Is AI really faster and cheaper for building products?** (article) → `is-ai-really-faster-and-cheaper`
