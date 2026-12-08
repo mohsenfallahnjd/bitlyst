@@ -39,9 +39,6 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ### Common mistakes (`common-mistakes`)
 
-- [ ] **`try/catch` doesn't catch what you think: lost promise errors**
-  - Model: `try` only guards what you `await`; a promise you don't await fails somewhere else, later.
-  - Why: explains unhandled rejections and swallowed errors in one go.
 - [ ] **`new Date("2026-11-16")` is yesterday in some time zones** — `js-plot-twists`
   - Model: a date-only string is read as UTC midnight, then shown in local time.
   - Why: real production bug everyone meets once.
@@ -95,6 +92,8 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **browser() in React: Render Only in the Browser** → `react-dom-browser`
+- [x] **try/catch Misses Promises You Don't Await** (Common Mistakes #4) → `try-catch-misses-promises`
 - [x] **Does AI Actually Learn? Human vs Machine Learning** → `does-ai-actually-learn`
 - [x] **Why "Works on My Machine" Happens (And How to Fix It)** → `works-on-my-machine`
 - [x] **Race Condition Explained: How to Find and Fix It** → `race-condition-explained`

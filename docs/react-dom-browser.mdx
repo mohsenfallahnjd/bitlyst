@@ -1,0 +1,133 @@
+---
+title: "browser() in React: Render Only in the Browser"
+summary: "browser() from react-dom is a ticket you pass to use(). The server keeps the Suspense fallback. The browser renders the real component."
+publishedTime: "2026-12-08"
+publishOrder: 1
+level: "intermediate"
+cover: "/assets/react-browser-cover.jpg"
+coverAlt: "AI-generated illustration. The ticket stops the server at the door. Only the browser walks through to the real screen."
+tags: ["react", "ssr", "suspense", "client-components"]
+---
+
+Picture a saved draft in `localStorage`. The server has never seen it, but you still render the textarea there, guarded with `typeof window`. The empty HTML then hydrates over a draft that was already on the machine, and React reports a mismatch.
+
+[`browser()`](https://react.dev/reference/react-dom/browser) is the official way to skip that guess. You tell React this part is for the browser, and the server leaves a fallback instead of pretending it can render it.
+
+## The mental model
+
+**`browser()` is a ticket you hand to `use`.** The ticket says "browser only."
+
+On the server, React stops at the ticket and keeps the closest [`Suspense`](https://react.dev/reference/react/Suspense) fallback in the HTML. In the browser, `use` takes the ticket and returns `undefined`, so the rest of the component runs and can touch `localStorage` or `window`.
+
+<FlowDiagram
+  title="What use(browser()) does"
+  nodes="use(browser())"
+  notes="A ticket: this component is for the browser"
+  branch1="[orange] Server → Stop this component → Leave the Suspense fallback in the HTML"
+  branch2="[green] Browser → use returns undefined → Render localStorage, window, and the rest"
+  caption="The fallback is what the HTML contains. The real UI shows up when the browser hydrates."
+/>
+
+## What the server actually sends
+
+```js
+'use client';
+
+import { use, useState } from 'react';
+import { browser } from 'react-dom';
+
+export function SavedDraft() {
+  use(browser('The draft is stored in localStorage.'));
+  const [draft, setDraft] = useState(
+    () => localStorage.getItem('draft') ?? ''
+  );
+  return <textarea value={draft} onChange={(e) => setDraft(e.target.value)} />;
+}
+```
+
+Wrap it. The fallback is the HTML for that slot:
+
+```jsx
+<Suspense fallback={<p>Loading draft...</p>}>
+  <SavedDraft />
+</Suspense>
+```
+
+On React 19.3.1, `renderToReadableStream` of that tree produced HTML that contained `Loading draft...`. It did not contain the textarea. React also reported the bailout, with the reason string as the error's `cause`: "Browser-only rendering was requested by `browser()`."
+
+Two misses change that result:
+
+- **No `use`.** Calling `browser()` and ignoring the return value did nothing. The component rendered on the server.
+- **No `Suspense`.** The same `use(browser())` failed the render: "The server render could not complete because client rendering was requested outside a Suspense boundary."
+
+![In the browser the ticket is spent. use() returns undefined, and the component renders for real.](/assets/react-browser-ticket.jpg)
+
+## Why this is better than the old guards
+
+`typeof window !== "undefined"` still renders the component twice, once on each side. If those two renders return different text, hydration complains. Forget the guard and `localStorage` throws on the server.
+
+A `useEffect` that sets `mounted` avoids the mismatch by rendering nothing first, on both sides, then filling the box after paint. The HTML never held a fallback you chose, and the user watches an empty slot pop into place.
+
+`use(browser())` makes the split on purpose. The server's HTML is the fallback. The browser's render is the real UI.
+
+You want this when the value only exists in the browser: a draft, a map, a chart that reads `window`. If the server already knows the value, pass it as a prop. [Server rendering](/p/how-ssr-works-react-nextjs) is there so the first HTML is useful. A whole page behind this ticket is invisible without JavaScript.
+
+## How to use it
+
+In the Next.js App Router the file starts with `'use client'`, because this is a [Client Component](/p/react-server-components-vs-use-client). The `Suspense` boundary can live in a parent Server Component.
+
+`use` is allowed behind a condition, which is how you bail out only when you have to:
+
+```js
+export function useTimeZone(defaultTimeZone) {
+  if (defaultTimeZone !== undefined) return defaultTimeZone;
+
+  use(browser('No default time zone was provided.'));
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+```
+
+With `defaultTimeZone="America/New_York"`, the same React 19.3.1 server render wrote `America/New_York` into the HTML. With no default, inside `Suspense`, the HTML was `Loading your time zone...` instead.
+
+Give the fallback a similar size to the real UI. The swap still happens after hydration, and a tiny fallback under a tall chart is a layout jump.
+
+## Say it in an interview
+
+> "`browser()` from `react-dom` returns a value you pass to `use`. On the server, React stops that component and leaves the closest Suspense fallback in the HTML. In the browser, `use` returns `undefined` and the component renders, so it can read `localStorage` or `window` without a hydration mismatch. The call has to go through `use`, and it has to sit under Suspense, or the server either ignores it or fails the render."
+
+## Cheat sheet
+
+| You wrote | Server HTML |
+| --- | --- |
+| `use(browser())` under `Suspense` | The fallback |
+| `use(browser())` with no `Suspense` | Render fails |
+| `browser()` and you ignore the return value | The component, as usual |
+| Return a default, and call `use(browser())` only when it is missing | The default when you passed one, the fallback when you did not |
+
+**TL;DR:** Pass `browser()` to `use`, under `Suspense`. The server keeps the fallback. The browser renders the real component.
+
+<DeepDive>
+
+### What the bailout looks like
+
+The successful stream finished. It did not throw. `onBrowserBailout` received an error whose message was "Browser-only rendering was requested by `browser()`." The string passed to `browser()` showed up as `error.cause`, not in the HTML.
+
+A reason can be a function. React called `() => new Error('built on the server')` once during that server render, and `error.cause.message` was `built on the server`. Use a function when building the reason is expensive. The docs say React does not call it in the browser.
+
+With no `Suspense` boundary, the failure went to `onError` instead, and the render did not complete.
+
+### Aborting a render you are driving yourself
+
+If you call `renderToPipeableStream` or another server renderer directly, you can stop waiting on slow content and hand it to the browser. Pass the ticket as the abort reason:
+
+```js
+abort(browser('The server render timed out.'));
+```
+
+React then leaves the pending Suspense boundaries on their fallbacks and reports each one through `onBrowserBailout`, not `onError`. Framework code does this for you. Reach for it when you own the `renderTo…` call.
+
+### The client side of the ticket
+
+In React 19.3.1's client build, `use` returns immediately when it sees the value `browser()` created, so the lines under it run. That is the `undefined` in the mental model. This check did not hydrate a browser document. It confirmed the server HTML and that client function.
+
+</DeepDive>

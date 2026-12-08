@@ -1,0 +1,142 @@
+---
+title: "try/catch Misses Promises You Don't Await"
+summary: "try/catch only catches a throw happening now, or a promise you await. Skip the await and the error shows up later, outside the catch."
+publishedTime: "2026-12-08"
+level: "beginner"
+series: "common-mistakes"
+seriesOrder: 4
+cover: "/assets/try-catch-promise-cover.jpg"
+coverAlt: "AI-generated illustration. The net only covers what is happening now; a promise you don't await falls somewhere else."
+tags: ["javascript", "async-await", "promises", "errors", "interview"]
+---
+
+Picture this: the save sits inside a `try`/`catch`, the user clicks, and your error message never shows. A moment later the log says `UnhandledPromiseRejection`. The catch block never ran.
+
+```js
+try {
+  saveOrder(order); // returns a promise
+  console.log("continued"); // continued
+} catch (err) {
+  console.log("caught"); // never runs
+}
+```
+
+## The mental model
+
+**`try` is a net under the code running right now.**
+
+A promise is a job that finishes later. If you don't `await` it, the failure happens after that net has been packed up, somewhere else.
+
+## What the catch can see
+
+`try`/`catch` catches two things:
+
+1. A **throw on this turn**, before the block ends.
+2. A **rejection you `await`**. `await` waits right there and turns the rejection into a throw in that same spot, while the net is still up.
+
+An `async` function does not throw out to its caller. A `throw` inside it becomes a rejected promise, and the caller is handed that promise instead of an exception.
+
+```js
+async function saveOrder() {
+  throw new Error("payment failed");
+}
+
+try {
+  saveOrder(); // the promise is dropped
+} catch {
+  // never runs
+}
+```
+
+Await it, and the same error is an ordinary catch:
+
+```js
+try {
+  await saveOrder();
+} catch (err) {
+  console.log(err.message); // payment failed
+}
+```
+
+This is the same miss as [`forEach` with an async callback](/p/foreach-async-await). `forEach` starts each call and drops the promise, so a `try` around the loop has nothing left to catch.
+
+![Await pulls a later failure back under the net. Without it, the catch has already gone home.](/assets/try-catch-promise-net.jpg)
+
+## In practice
+
+You hit this whenever the next line doesn't wait: a `fetch` you fired and forgot, `void saveOrder()`, or a click listener whose promise the browser ignores.
+
+```js
+button.addEventListener("click", async () => {
+  try {
+    await saveOrder();
+  } catch (err) {
+    showError(err);
+  }
+});
+```
+
+The browser calls your listener and does not await it. The `try` has to sit *inside* the async function, around the `await`. A `try` in the code that registered the listener is already finished.
+
+On Node 22, an unhandled rejection ends the process. In the browser it is a console error, and the user sees a button that did nothing. Either way they never get the message in your catch.
+
+If you really mean fire-and-forget, attach a handler. `void` only tells the linter you noticed the promise. It does not catch the error.
+
+```js
+saveOrder().catch((err) => console.error(err));
+```
+
+The typescript-eslint rule `no-floating-promises` flags a promise you neither await nor `.catch()`, so the miss shows up in the editor.
+
+## Say it in an interview
+
+> "`try`/`catch` catches a throw on the current turn, or a rejection you `await`. An async function turns `throw` into a rejected promise. Call it without `await` and the catch has already finished, so the error arrives later as an unhandled rejection. I await inside the try, or chain `.catch()` when the work is meant to run in the background."
+
+## Cheat sheet
+
+| You wrote | Does the catch run? |
+| --- | --- |
+| `throw` inside the `try` | Yes |
+| `await` a promise that rejects | Yes |
+| Call an async function, no `await` | No. Unhandled rejection |
+| `void saveOrder()` | No. `void` is not a catch |
+| `saveOrder().catch(...)` | The `.catch()` runs, not the `try` |
+
+**TL;DR:** `try` only guards this turn. Await the promise, or attach `.catch()`. Otherwise the error happens later, outside the net.
+
+<DeepDive>
+
+### `return` is not `await`
+
+Returning a promise does not throw inside the `try`. The function's own promise adopts that rejection on the way out, and the `catch` is skipped.
+
+```js
+async function checkout() {
+  try {
+    return saveOrder(); // rejected promise leaves the function
+  } catch {
+    return "caught"; // never
+  }
+}
+
+checkout(); // rejects with "payment failed"
+```
+
+`return await saveOrder()` brings the failure back into the `try`, so the catch runs. The extra `await` looks redundant until a `try` is wrapped around it.
+
+### You can still catch it on this turn
+
+A rejection is queued, not instant. Attach `.catch()` before this stretch of code ends and it is handled:
+
+```js
+const pending = saveOrder();
+pending.catch((err) => console.error(err)); // handled
+```
+
+Leave the turn with no handler and Node reports it as unhandled. On Node 22.18.0, `Promise.reject(new Error("x"))` with no handler exits the process with code 1.
+
+### A callback is the same kind of miss
+
+`setTimeout` and event listeners run later too. A `try` around the registration cannot see a throw inside the callback. The net and the fall have to be in the same turn, or you have to `await` the promise that stands for that later work.
+
+</DeepDive>
