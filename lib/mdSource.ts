@@ -30,6 +30,12 @@ export type DocMeta = {
   featuredIn?: { name: string; url: string }[];
   /** official source links for news briefs (release posts, RFCs, changelogs) */
   sources?: { label: string; url: string }[];
+  /** optional GitHub repository URL for reproducible code or benchmarks */
+  repoUrl?: string;
+  /** optional live demo URL */
+  demoUrl?: string;
+  /** optional external references (specs, docs, papers, source code) */
+  references?: { label: string; url: string }[];
 };
 
 /** DocMeta without the body — what list UIs (and client components) need. */
@@ -51,7 +57,7 @@ function calcReadingTime(content: string): number {
   return Math.max(1, Math.round(words / 200));
 }
 
-function parseDoc(slug: string, src: string): DocMeta {
+export function parseDoc(slug: string, src: string): DocMeta {
   const { data, content } = matter(src);
   return {
     slug,
@@ -73,10 +79,13 @@ function parseDoc(slug: string, src: string): DocMeta {
     coverAlt: (data.coverAlt as string | undefined) ?? undefined,
     featuredIn: (data.featuredIn as DocMeta["featuredIn"]) ?? undefined,
     sources: (data.sources as DocMeta["sources"]) ?? undefined,
+    repoUrl: (data.repoUrl as string | undefined) ?? undefined,
+    demoUrl: (data.demoUrl as string | undefined) ?? undefined,
+    references: (data.references as DocMeta["references"]) ?? undefined,
   };
 }
 
-function loadDocsFromDir(dir: string): DocMeta[] {
+export function loadDocsFromDir(dir: string): DocMeta[] {
   if (!fs.existsSync(dir)) {
     return [];
   }
@@ -97,7 +106,7 @@ function loadDocsFromDir(dir: string): DocMeta[] {
     );
 }
 
-function loadDocBySlugFromDir(dir: string, slug: string): DocMeta | null {
+export function loadDocBySlugFromDir(dir: string, slug: string): DocMeta | null {
   // only top-level files in the directory are published; rejects "_archive/x" and "../x"
   if (path.basename(slug) !== slug) {
     return null;

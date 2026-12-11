@@ -29,7 +29,8 @@ export default function Footer() {
         <div className="space-y-2 max-w-sm">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Bitlyst</p>
           <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-            Short, diagram-first posts on JavaScript, React & Next.js. Follow via{" "}
+            Engineering beyond the surface. Technical explorations on frontend architecture, JavaScript internals, and
+            software engineering. Follow via{" "}
             <a href="/rss.xml" className="text-brand-600 dark:text-brand-400 hover:underline underline-offset-2">
               RSS
             </a>{" "}

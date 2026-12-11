@@ -50,12 +50,15 @@ export default async function HomePage() {
     <div className="space-y-14">
       {/* Hero */}
       <section className="space-y-3 pt-2">
+        <p className="text-xs font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-400">
+          Independent Engineering Publication
+        </p>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-gray-900 dark:text-gray-50">
-          Understand JavaScript, React & Next.js —{" "}
-          <span className="text-gray-400 dark:text-gray-500">one short post at a time.</span>
+          Engineering beyond the surface.
         </h1>
-        <p className="text-gray-500 dark:text-gray-400 max-w-lg">
-          Practical, diagram-first explanations you can read over coffee. {all.length} posts
+        <p className="text-gray-500 dark:text-gray-400 max-w-xl leading-relaxed">
+          Technical explorations, frontend architecture, JavaScript and browser internals, and evidence-driven software
+          engineering. {all.length} articles
           <TotalReads prefix=", " /> and counting.
         </p>
       </section>

@@ -32,26 +32,25 @@ export const metadata: Metadata = {
       { url: "/logo.svg", sizes: "any", type: "image/svg+xml" },
     ],
   },
-  title: { default: "Bitlyst — Bite-sized JavaScript, React, and Next.js tips", template: "%s · Bitlyst" },
+  title: { default: "Bitlyst — Engineering beyond the surface.", template: "%s · Bitlyst" },
   robots: {
     index: true,
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
   description:
-    "Bite-sized tutorials and practical tips on JavaScript, React, and Next.js. Clear explanations, diagrams, and code examples you can read in minutes to level up your frontend and web development skills.",
+    "An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.",
   authors: [{ name: "Mohsen Fallahnejad", url: "https://themohsen.me" }],
   keywords: [
     "bitlyst",
-    "blog",
-    "tech",
-    "javascript",
-    "react",
+    "engineering publication",
+    "javascript internals",
+    "react architecture",
     "next.js",
-    "frontend",
-    "web development",
-    "tips",
-    "tutorials",
+    "browser internals",
+    "frontend engineering",
+    "performance",
+    "software engineering",
   ],
   alternates: {
     types: {
@@ -60,9 +59,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Bitlyst — Bite-sized JavaScript, React, and Next.js tips",
+    title: "Bitlyst — Engineering beyond the surface.",
     description:
-      "Bite-sized tutorials and practical tips on JavaScript, React, and Next.js. Clear explanations, diagrams, and code examples you can read in minutes to level up your frontend and web development skills.",
+      "An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.",
     url: "https://bitlyst.blog/",
     siteName: "Bitlyst",
     type: "website",
@@ -71,9 +70,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bitlyst — Bite-sized JavaScript, React, and Next.js tips",
+    title: "Bitlyst — Engineering beyond the surface.",
     description:
-      "Bite-sized tutorials and practical tips on JavaScript, React, and Next.js. Clear explanations, diagrams, and code examples you can read in minutes to level up your frontend and web development skills.",
+      "An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.",
     site: "@themohsenme",
     creator: "@themohsenme",
   },

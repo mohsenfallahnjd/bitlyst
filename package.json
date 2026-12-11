@@ -31,6 +31,7 @@
     "format": "biome format . --write",
     "check": "biome check --write .",
     "typegen": "next typegen && tsc --noEmit",
+    "test": "bun test",
     "devto": "bun scripts/devto.ts",
     "dailydev": "bun scripts/dailydev.ts",
     "medium": "bun scripts/medium.ts",

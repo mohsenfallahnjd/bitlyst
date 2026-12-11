@@ -28,9 +28,9 @@ export async function GET() {
   const rss = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
-    <title>Bitlyst — JavaScript, React, and Next.js tips</title>
+    <title>Bitlyst — Engineering beyond the surface.</title>
     <link>${site}</link>
-    <description>Bite-sized tutorials and practical tips on JavaScript, React, and Next.js.</description>
+    <description>An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.</description>
     <language>en-us</language>
     <lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>
     <atom:link href="${site}/rss.xml" rel="self" type="application/rss+xml" />
