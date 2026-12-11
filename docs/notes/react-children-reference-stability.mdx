@@ -1,0 +1,42 @@
+---
+title: "Why Passing `children` Can Avoid Re-Rendering Inside a Stateful React Wrapper"
+summary: "When a stateful wrapper renders props.children, React can bail out of re-rendering that subtree if the parent did not recreate the element."
+category: "React Internals"
+publishedTime: "2026-12-11"
+tags: ["react", "rendering", "composition"]
+draft: false
+relatedPosts:
+  - "react-memo-usememo-usecallback"
+  - "react-fiber-explained"
+references:
+  - label: "React Docs — Passing JSX as Children"
+    url: "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children"
+---
+
+When a component updates its state, React re-renders that component and recursively reconciles the elements it creates. If an expensive child is instantiated directly inside the stateful component, every state update creates a new React element object (`{ $$typeof, type, props, ... }`), so React re-renders that child unless it is memoized.
+
+Lifting the child up and passing it via `children` changes *who* creates the element:
+
+```tsx
+function ScrollTracker({ children }: { children: React.ReactNode }) {
+  const [y, setY] = useState(0);
+  return (
+    <div onScroll={(e) => setY(e.currentTarget.scrollTop)}>
+      <span>Scroll: {y}</span>
+      {children}
+    </div>
+  );
+}
+
+function Page() {
+  return (
+    <ScrollTracker>
+      <ExpensiveTree />
+    </ScrollTracker>
+  );
+}
+```
+
+When `ScrollTracker` calls `setY`, `Page` does not re-render, so `ScrollTracker` receives the exact same `children` element reference (`Object.is(prevElement, nextElement) === true`). Because the element reference remains stable, React can bail out of rendering that unchanged subtree without needing `React.memo`.
+
+This only holds while the parent (`Page`) does not re-render and recreate `<ExpensiveTree />`. Context updates, changed props, or other updates affecting `ExpensiveTree` can still cause it to render. Passing `children` is a composition pattern for isolating local state — not a blanket guarantee against re-renders.

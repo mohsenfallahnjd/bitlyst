@@ -1,0 +1,46 @@
+---
+title: "Why Promise.all Fails Fast Without Cancelling Other In-Flight Requests"
+summary: "Promise.all rejects on the first failure, but the remaining underlying async operations keep running unless you cancel them explicitly."
+category: "JavaScript Internals"
+publishedTime: "2026-12-11"
+tags: ["javascript", "promises", "abortcontroller"]
+draft: false
+relatedPosts:
+  - "promise-apis-comparison"
+  - "abortcontroller-practical-guide"
+references:
+  - label: "MDN — Promise.all()"
+    url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+  - label: "MDN — AbortController"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+---
+
+`Promise.all` is often described as "failing fast," which only describes the **aggregate promise** it returns. The moment any input promise rejects, the outer promise settles as rejected and control jumps to `catch`.
+
+JavaScript promises do not have a built-in cancellation mechanism. Every other `fetch` call or async task passed into `Promise.all` was already started and continues running in the background — even though its result will be discarded.
+
+If you want to cancel sibling client-side `fetch` operations where cancellation is still possible, pass a shared `AbortController` signal and abort it in `catch` (which also handles non-OK HTTP responses and JSON parsing errors in the example below, not only network failures):
+
+```js
+const controller = new AbortController();
+
+async function fetchOrThrow(url) {
+  const res = await fetch(url, { signal: controller.signal });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+try {
+  const [user, orders] = await Promise.all([
+    fetchOrThrow("/api/user"),
+    fetchOrThrow("/api/orders"),
+  ]);
+} catch (err) {
+  controller.abort();
+  throw err;
+}
+```
+
+Rejecting the aggregate promise stops waiting for the combined result. Aborting the shared signal cancels the remaining client-side fetch operations where cancellation is still possible. It does not guarantee that the server stops work already underway.

@@ -1,0 +1,42 @@
+---
+title: "structuredClone vs JSON.parse(JSON.stringify()) on Built-In Types and Circular References"
+summary: "Why structuredClone preserves Date, Map, Set, and circular references where JSON serialization silently loses data or throws."
+category: "JavaScript Internals"
+publishedTime: "2026-12-11"
+tags: ["javascript", "cloning", "web-platform"]
+draft: false
+relatedPosts:
+  - "deep-vs-shallow-copy"
+references:
+  - label: "MDN — structuredClone()"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone"
+  - label: "HTML Living Standard — StructuredSerializeInternal"
+    url: "https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal"
+---
+
+`JSON.parse(JSON.stringify(value))` only round-trips JSON data types. Anything outside strings, numbers, booleans, `null`, plain objects, and arrays is either coerced or dropped:
+
+- `Date` becomes an ISO string instead of a `Date` instance.
+- `Map` and `Set` serialize to `{}`.
+- `undefined` object properties and symbol-keyed properties are omitted; `undefined` array elements, `NaN`, and `Infinity` become `null`.
+- Circular references throw a `TypeError`.
+
+`structuredClone()` uses the HTML structured clone algorithm instead of JSON serialization, so it preserves built-in structured-cloneable types and object graphs:
+
+```js
+const original = {
+  createdAt: new Date("2026-01-01T00:00:00Z"),
+  roles: new Set(["admin", "editor"]),
+  scores: new Map([["a", 1]]),
+};
+original.self = original;
+
+const clone = structuredClone(original);
+
+clone.createdAt instanceof Date; // true
+clone.roles instanceof Set;      // true
+clone.scores instanceof Map;     // true
+clone.self === clone;            // true
+```
+
+`structuredClone()` still has explicit limits: functions, `Symbol` values, and DOM nodes are not structured-cloneable and throw a `DataCloneError`. Symbol-keyed properties are not preserved, and custom class prototypes and property descriptors are not preserved as ordinary object metadata.
