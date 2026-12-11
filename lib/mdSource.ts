@@ -181,13 +181,38 @@ export function loadDocsFromDir(dir: string): DocMeta[] {
     );
 }
 
+/** Slug lookup scoped to `docs/` so the server trace does not include the whole project. */
+function readContentFile(area: "posts" | "news" | "lab" | "notes", slug: string): string | null {
+  if (path.basename(slug) !== slug) {
+    return null;
+  }
+  const file = ["md", "mdx"]
+    .map((ext) => {
+      const name = `${slug}.${ext}`;
+      if (area === "news") {
+        return path.join(process.cwd(), "docs", "news", name);
+      }
+      if (area === "lab") {
+        return path.join(process.cwd(), "docs", "lab", name);
+      }
+      if (area === "notes") {
+        return path.join(process.cwd(), "docs", "notes", name);
+      }
+      return path.join(process.cwd(), "docs", name);
+    })
+    .find((f) => fs.existsSync(f));
+  return file ? fs.readFileSync(file, "utf8") : null;
+}
+
 export function loadDocBySlugFromDir(dir: string, slug: string): DocMeta | null {
   // only top-level files in the directory are published; rejects "_archive/x" and "../x"
   if (path.basename(slug) !== slug) {
     return null;
   }
 
-  const file = ["md", "mdx"].map((ext) => path.join(dir, `${slug}.${ext}`)).find((f) => fs.existsSync(f));
+  const file = ["md", "mdx"]
+    .map((ext) => path.join(/*turbopackIgnore: true*/ dir, `${slug}.${ext}`))
+    .find((f) => fs.existsSync(f));
   if (!file) {
     return null;
   }
@@ -204,7 +229,12 @@ export function loadMarkdownDocs(): DocMeta[] {
 
 /** Load a single evergreen post by its slug */
 export function loadMarkdownBySlug(slug: string): DocMeta | null {
-  return loadDocBySlugFromDir(BLOG_DIR, slug);
+  const src = readContentFile("posts", slug);
+  if (!src) {
+    return null;
+  }
+  const doc = parseDoc(slug, src);
+  return doc.draft ? null : doc;
 }
 
 /** Read all news briefs in docs/news/ */
@@ -214,7 +244,12 @@ export function loadNewsDocs(): DocMeta[] {
 
 /** Load a single news brief by its slug */
 export function loadNewsBySlug(slug: string): DocMeta | null {
-  return loadDocBySlugFromDir(NEWS_DIR, slug);
+  const src = readContentFile("news", slug);
+  if (!src) {
+    return null;
+  }
+  const doc = parseDoc(slug, src);
+  return doc.draft ? null : doc;
 }
 
 export function parseLabDoc(slug: string, src: string): LabMeta {
@@ -274,7 +309,9 @@ export function loadLabBySlugFromDir(dir: string, slug: string): LabMeta | null 
   if (path.basename(slug) !== slug) {
     return null;
   }
-  const file = ["md", "mdx"].map((ext) => path.join(dir, `${slug}.${ext}`)).find((f) => fs.existsSync(f));
+  const file = ["md", "mdx"]
+    .map((ext) => path.join(/*turbopackIgnore: true*/ dir, `${slug}.${ext}`))
+    .find((f) => fs.existsSync(f));
   if (!file) {
     return null;
   }
@@ -290,7 +327,12 @@ export function loadLabDocs(options?: { includeArchived?: boolean }): LabMeta[] 
 
 /** Load a single Engineering Lab experiment by slug (archived entries remain accessible). */
 export function loadLabBySlug(slug: string): LabMeta | null {
-  return loadLabBySlugFromDir(LAB_DIR, slug);
+  const src = readContentFile("lab", slug);
+  if (!src) {
+    return null;
+  }
+  const doc = parseLabDoc(slug, src);
+  return doc.draft ? null : doc;
 }
 
 export function parseNoteDoc(slug: string, src: string): NoteMeta {
@@ -342,7 +384,9 @@ export function loadNoteBySlugFromDir(dir: string, slug: string): NoteMeta | nul
   if (path.basename(slug) !== slug) {
     return null;
   }
-  const file = ["md", "mdx"].map((ext) => path.join(dir, `${slug}.${ext}`)).find((f) => fs.existsSync(f));
+  const file = ["md", "mdx"]
+    .map((ext) => path.join(/*turbopackIgnore: true*/ dir, `${slug}.${ext}`))
+    .find((f) => fs.existsSync(f));
   if (!file) {
     return null;
   }
@@ -358,5 +402,10 @@ export function loadNoteDocs(): NoteMeta[] {
 
 /** Load a single Engineering Note by slug */
 export function loadNoteBySlug(slug: string): NoteMeta | null {
-  return loadNoteBySlugFromDir(NOTES_DIR, slug);
+  const src = readContentFile("notes", slug);
+  if (!src) {
+    return null;
+  }
+  const doc = parseNoteDoc(slug, src);
+  return doc.draft ? null : doc;
 }
