@@ -23,6 +23,11 @@ export function generateStaticParams() {
   return params.length > 0 ? params : [{ slug: "__empty__" }];
 }
 
+/** Absolute share image when a note sets `cover` in frontmatter. */
+function shareImage(note: { cover?: string }) {
+  return note.cover ? new URL(note.cover, "https://bitlyst.blog").href : undefined;
+}
+
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await props.params;
   const note = loadNoteBySlug(slug);
@@ -31,6 +36,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   }
 
   const url = `https://bitlyst.blog/notes/${note.slug}`;
+  const image = shareImage(note);
+  const imageAlt = note.coverAlt ?? note.title;
 
   return {
     title: note.title,
@@ -47,11 +54,13 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       publishedTime: note.publishedTime,
       modifiedTime: note.modifiedTime || note.publishedTime,
       tags: note.tags,
+      ...(image ? { images: [{ url: image, alt: imageAlt, width: 1200, height: 630 }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title: note.title,
       description: note.summary,
+      ...(image ? { images: [{ url: image, alt: imageAlt }] } : {}),
     },
   };
 }

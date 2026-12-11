@@ -87,6 +87,8 @@ export type NoteFrontmatter = {
   publishedTime?: string;
   modifiedTime?: string;
   publishOrder?: number;
+  cover?: string;
+  coverAlt?: string;
   tags?: string[];
   authors: { name: string; url: string; avatar?: string }[];
   draft?: boolean;
@@ -301,6 +303,8 @@ export function parseNoteDoc(slug: string, src: string): NoteMeta {
     publishedTime: data.publishedTime ?? "",
     modifiedTime: data.modifiedTime ?? data.publishedTime ?? "",
     publishOrder: (data.publishOrder as number | undefined) ?? undefined,
+    cover: (data.cover as string | undefined) ?? undefined,
+    coverAlt: (data.coverAlt as string | undefined) ?? undefined,
     tags: (data.tags as string[] | undefined) ?? [],
     authors: (data.authors as { name: string; url: string; avatar?: string }[] | undefined) ?? DEFAULT_AUTHORS,
     draft: data.draft ?? false,
