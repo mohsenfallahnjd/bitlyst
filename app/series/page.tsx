@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import DifficultyBadge from "@/components/DifficultyBadge";
 import PixelSprite from "@/components/PixelSprite";
 import SeriesProgress from "@/components/SeriesProgress";
 import { getAllSeries } from "@/lib/series";
@@ -41,15 +42,18 @@ export default function SeriesIndexPage() {
                   <PixelSprite name={s.mascot.sprite} size={64} animate={false} />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-lg font-bold tracking-tight">
-                      <Link
-                        href={`/series/${s.slug}`}
-                        className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
-                      >
-                        {s.name}
-                      </Link>
-                    </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-lg font-bold tracking-tight">
+                        <Link
+                          href={`/series/${s.slug}`}
+                          className="hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+                        >
+                          {s.name}
+                        </Link>
+                      </h2>
+                      <DifficultyBadge level={s.difficulty} />
+                    </div>
                     <span className="text-xs text-gray-400 dark:text-gray-500">
                       {s.parts.length > 0 ? `${s.parts.length} of ${total} parts published` : "Starting soon"}
                     </span>

@@ -1,20 +1,28 @@
 import { NextResponse } from "next/server";
-import type { DocMeta } from "@/lib/mdSource";
-import { loadMarkdownDocs } from "@/lib/mdSource";
+import { loadLabDocs, loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export async function GET() {
   const posts = loadMarkdownDocs();
+  const lab = loadLabDocs();
+  const notes = loadNoteDocs();
   const site = "https://bitlyst.blog";
-  const items = posts
+
+  const feedEntries = [
+    ...posts.map((p) => ({ ...p, url: `${site}/p/${p.slug}` })),
+    ...lab.map((exp) => ({ ...exp, url: `${site}/lab/${exp.slug}` })),
+    ...notes.map((note) => ({ ...note, url: `${site}/notes/${note.slug}` })),
+  ].sort((a, b) => new Date(b.publishedTime ?? "").getTime() - new Date(a.publishedTime ?? "").getTime());
+
+  const items = feedEntries
     .map(
-      (p: DocMeta) => `
+      (p) => `
     <item>
       <title><![CDATA[${p.title}]]></title>
-      <link>${site}/p/${p.slug}</link>
-      <guid isPermaLink="true">${site}/p/${p.slug}</guid>
+      <link>${p.url}</link>
+      <guid isPermaLink="true">${p.url}</guid>
       <description><![CDATA[${p.summary || ""}]]></description>
       <pubDate>${p.publishedTime ? new Date(p.publishedTime).toUTCString() : ""}</pubDate>
       ${p.authors?.map((a) => `<dc:creator><![CDATA[${a.name}]]></dc:creator>`).join("\n      ") ?? ""}
@@ -23,7 +31,7 @@ export async function GET() {
     )
     .join("\n");
 
-  const lastBuild = posts[0]?.publishedTime ? new Date(posts[0].publishedTime) : new Date();
+  const lastBuild = feedEntries[0]?.publishedTime ? new Date(feedEntries[0].publishedTime) : new Date();
 
   const rss = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">

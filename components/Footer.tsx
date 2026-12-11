@@ -2,7 +2,9 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 
 const LINKS = [
-  { label: "Posts", href: "/posts" },
+  { label: "Articles", href: "/posts" },
+  { label: "Lab", href: "/lab" },
+  { label: "Notes", href: "/notes" },
   { label: "Series", href: "/series" },
   { label: "Topics", href: "/tags" },
   { label: "Links", href: "/links" },

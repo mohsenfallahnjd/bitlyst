@@ -2,10 +2,16 @@ import type { DocMeta } from "@/lib/mdSource";
 import { loadMarkdownDocs, toSummary } from "@/lib/mdSource";
 import PostCard from "./PostCard";
 
-function getRelated(current: DocMeta, all: DocMeta[], limit = 3): DocMeta[] {
+export function getRelatedPosts(
+  current: DocMeta,
+  all: DocMeta[],
+  options?: { limit?: number; excludeSlugs?: string[] }
+): DocMeta[] {
+  const limit = options?.limit ?? 3;
+  const excluded = new Set([current.slug, ...(options?.excludeSlugs ?? [])]);
   const currentTags = new Set((current.tags ?? []).map((t) => t.toLowerCase()));
   return all
-    .filter((p) => p.slug !== current.slug)
+    .filter((p) => !excluded.has(p.slug))
     .map((p) => ({
       post: p,
       score: (p.tags ?? []).filter((t) => currentTags.has(t.toLowerCase())).length,
@@ -16,8 +22,16 @@ function getRelated(current: DocMeta, all: DocMeta[], limit = 3): DocMeta[] {
     .map(({ post }) => post);
 }
 
-export default function RelatedPosts({ current }: { current: DocMeta }) {
-  const related = getRelated(current, loadMarkdownDocs());
+export default function RelatedPosts({
+  current,
+  excludeSlugs,
+  allPosts,
+}: {
+  current: DocMeta;
+  excludeSlugs?: string[];
+  allPosts?: DocMeta[];
+}) {
+  const related = getRelatedPosts(current, allPosts ?? loadMarkdownDocs(), { excludeSlugs });
   if (related.length === 0) {
     return null;
   }

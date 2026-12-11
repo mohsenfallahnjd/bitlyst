@@ -5,12 +5,25 @@ import CoverArt from "@/components/CoverArt";
 import FreshNewsStrip from "@/components/FreshNewsStrip";
 import NewsletterForm from "@/components/NewsletterForm";
 import PixelSprite from "@/components/PixelSprite";
-import PostCard, { PostStatsLine } from "@/components/PostCard";
+import PostCard, { PostStatsLine, shortDate } from "@/components/PostCard";
 import PostTransition from "@/components/PostTransition";
 import { TotalReads } from "@/components/StatCounts";
 import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_WIDTH } from "@/lib/cover";
-import { loadMarkdownDocs, loadNewsDocs, toSummary } from "@/lib/mdSource";
+import { type LabStatus, loadLabDocs, loadMarkdownDocs, loadNewsDocs, loadNoteDocs, toSummary } from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
+import { getAllTopics } from "@/lib/tags";
+
+const LAB_STATUS_STYLE: Record<LabStatus, string> = {
+  active: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+  completed: "bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300",
+  archived: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
+};
+
+const LAB_STATUS_LABEL: Record<LabStatus, string> = {
+  active: "Active",
+  completed: "Completed",
+  archived: "Archived",
+};
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -44,6 +57,9 @@ export default async function HomePage() {
 
   const [featured, ...rest] = all;
   const latest = rest.slice(0, 8);
+  const topics = getAllTopics(all).slice(0, 8);
+  const lab = loadLabDocs().slice(0, 3);
+  const notes = loadNoteDocs().slice(0, 4);
   const series = getAllSeries(all).filter((s) => s.parts.length > 0);
 
   return (
@@ -121,12 +137,71 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* Explore topics */}
+      {topics.length > 0 && (
+        <section aria-labelledby="topics-heading">
+          <SectionTitle href="/tags" more="All topics">
+            Explore topics
+          </SectionTitle>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {topics.map((t) => (
+              <Link
+                key={t.slug}
+                href={`/tags/${t.slug}`}
+                className="inline-flex items-center gap-1 rounded-full border border-gray-200/90 dark:border-gray-800 bg-surface-light dark:bg-surface-dark px-3 py-1 text-xs text-gray-600 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-600 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+              >
+                <span>#{t.name}</span>
+                <span className="text-gray-400 dark:text-gray-500">{t.count}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Latest news (auto-hides on client after 14 days) */}
       {recentNews.length > 0 && <FreshNewsStrip items={recentNews} />}
 
+      {/* Engineering Lab */}
+      {lab.length > 0 && (
+        <section>
+          <SectionTitle href="/lab" more="All experiments">
+            Engineering Lab
+          </SectionTitle>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+            {lab.map((exp) => (
+              <li key={exp.slug}>
+                <Link
+                  href={`/lab/${exp.slug}`}
+                  className="group flex h-full flex-col justify-between rounded-xl border border-gray-200/80 dark:border-gray-800 bg-surface-light dark:bg-surface-dark p-4 hover:border-gray-300 dark:hover:border-gray-700 transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 font-medium ${LAB_STATUS_STYLE[exp.status]}`}
+                      >
+                        {LAB_STATUS_LABEL[exp.status]}
+                      </span>
+                      {exp.category && <span className="text-gray-400 dark:text-gray-500">{exp.category}</span>}
+                    </div>
+                    <h3 className="text-sm font-semibold leading-snug text-gray-900 dark:text-gray-100 group-hover:text-[var(--accent)] transition-colors">
+                      {exp.title}
+                    </h3>
+                    {exp.summary && (
+                      <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400 line-clamp-2">
+                        {exp.summary}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Latest */}
       <section>
-        <SectionTitle href="/posts" more={`All ${all.length} posts`}>
+        <SectionTitle href="/posts" more={`All ${all.length} articles`}>
           Latest
         </SectionTitle>
         {latest.map((p) => (
@@ -136,9 +211,40 @@ export default async function HomePage() {
           href="/posts"
           className="mt-4 flex items-center justify-center rounded-xl border border-gray-200/80 dark:border-gray-800 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 hover:border-gray-300 hover:text-[var(--accent)] dark:hover:border-gray-700 transition-colors"
         >
-          Browse all {all.length} posts →
+          Browse all {all.length} articles →
         </Link>
       </section>
+
+      {/* Engineering Notes */}
+      {notes.length > 0 && (
+        <section>
+          <SectionTitle href="/notes" more="All notes">
+            Engineering Notes
+          </SectionTitle>
+          <ul className="mt-2 divide-y divide-gray-200/70 dark:divide-gray-800/60 border-t border-gray-200/70 dark:border-gray-800/60">
+            {notes.map((note) => (
+              <li key={note.slug}>
+                <Link
+                  href={`/notes/${note.slug}`}
+                  className="group flex items-baseline justify-between gap-4 py-3 text-sm"
+                >
+                  <span className="font-medium text-gray-900 dark:text-gray-100 group-hover:text-[var(--accent)] transition-colors">
+                    {note.title}
+                  </span>
+                  {note.publishedTime && (
+                    <time
+                      dateTime={note.publishedTime}
+                      className="shrink-0 text-xs tabular-nums text-gray-400 dark:text-gray-500"
+                    >
+                      {shortDate(note.publishedTime)}
+                    </time>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Series */}
       {series.length > 0 && (

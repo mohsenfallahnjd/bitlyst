@@ -21,6 +21,7 @@ import PostNav from "@/components/PostNav";
 import PostTransition from "@/components/PostTransition";
 import ReadingProgress from "@/components/ReadingProgress";
 import ReadTracker from "@/components/ReadTracker";
+import RelatedContent from "@/components/RelatedContent";
 import RelatedPosts from "@/components/RelatedPosts";
 import ResumeReading from "@/components/ResumeReading";
 import SeriesNav from "@/components/SeriesNav";
@@ -31,8 +32,9 @@ import TOC from "@/components/TOC";
 import ViewCounter from "@/components/ViewCounter";
 import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_SIZES, HERO_COVER_WIDTH } from "@/lib/cover";
 import { tagSlug } from "@/lib/format";
-import { loadMarkdownBySlug, loadMarkdownDocs } from "@/lib/mdSource";
+import { loadLabDocs, loadMarkdownBySlug, loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
 import rehypeImageSize from "@/lib/rehypeImageSize";
+import { resolveRelationships } from "@/lib/relationships";
 import { useMDXComponents } from "@/mdx-components";
 
 const COVER = "aspect-[1200/630] w-full rounded-xl border border-gray-200/70 dark:border-gray-800 object-cover";
@@ -55,6 +57,11 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
   const [primaryTopic] = topics;
   const updated = post.modifiedTime && post.modifiedTime !== post.publishedTime ? post.modifiedTime : undefined;
   const actionProps = { slug: post.slug, title: post.title, url: postUrl, readingTime };
+  const allPosts = loadMarkdownDocs();
+  const relationships = resolveRelationships(
+    { kind: "post", slug: post.slug },
+    { posts: allPosts, lab: loadLabDocs(), notes: loadNoteDocs() }
+  );
 
   return (
     <div data-post className="xl:grid xl:grid-cols-[minmax(0,1fr)_12rem] xl:gap-12">
@@ -322,7 +329,9 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
 
         <Comments slug={post.slug} />
 
-        <RelatedPosts current={post} />
+        <RelatedContent relationships={relationships} />
+
+        <RelatedPosts current={post} allPosts={allPosts} excludeSlugs={relationships.posts.map((p) => p.slug)} />
 
         <NewsletterForm className="mt-14" />
       </div>

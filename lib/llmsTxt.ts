@@ -1,10 +1,21 @@
-import { type DocMeta, loadMarkdownDocs, loadNewsDocs } from "@/lib/mdSource";
+import {
+  type DocMeta,
+  type LabMeta,
+  loadLabDocs,
+  loadMarkdownDocs,
+  loadNewsDocs,
+  loadNoteDocs,
+  type NoteMeta,
+} from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics, MIN_INDEXABLE_POSTS } from "@/lib/tags";
 
 const SITE = "https://bitlyst.blog";
 
-function postLine(p: DocMeta, basePath = "/p"): string {
+function postLine(
+  p: Pick<DocMeta, "slug" | "title" | "summary" | "tags"> & { seoTitle?: string; level?: string; series?: string },
+  basePath = "/p"
+): string {
   const title = p.seoTitle ?? p.title;
   const url = `${SITE}${basePath}/${p.slug}`;
   const bits = [p.summary?.trim()].filter(Boolean);
@@ -25,6 +36,8 @@ function postLine(p: DocMeta, basePath = "/p"): string {
 export function buildLlmsTxt(): string {
   const posts = loadMarkdownDocs();
   const news = loadNewsDocs();
+  const lab: LabMeta[] = loadLabDocs();
+  const notes: NoteMeta[] = loadNoteDocs();
   const series = getAllSeries(posts).filter((s) => s.parts.length > 0);
   const topics = getAllTopics(posts).filter((t) => t.count >= MIN_INDEXABLE_POSTS);
 
@@ -38,6 +51,8 @@ export function buildLlmsTxt(): string {
     "## Site index",
     "",
     `- [All posts](${SITE}/posts)`,
+    ...(lab.length > 0 ? [`- [Engineering Lab](${SITE}/lab)`] : []),
+    ...(notes.length > 0 ? [`- [Engineering Notes](${SITE}/notes)`] : []),
     `- [News](${SITE}/news)`,
     `- [RSS](${SITE}/rss.xml)`,
     `- [Sitemap](${SITE}/sitemap.xml)`,
@@ -52,8 +67,37 @@ export function buildLlmsTxt(): string {
     ...posts.map((p) => postLine(p, "/p")),
   ];
 
+  if (lab.length > 0) {
+    lines.push(
+      "",
+      "## Engineering Lab",
+      "",
+      "Reproducible technical experiments, benchmarks, and investigations.",
+      "",
+      ...lab.map((exp) => postLine(exp, "/lab"))
+    );
+  }
+
+  if (notes.length > 0) {
+    lines.push(
+      "",
+      "## Engineering Notes",
+      "",
+      "Short, focused technical observations and engineering insights.",
+      "",
+      ...notes.map((n) => postLine(n, "/notes"))
+    );
+  }
+
   if (news.length > 0) {
-    lines.push("", "## News", "", "Short takes on releases and web ecosystem updates.", "", ...news.map((n) => postLine(n, "/news")));
+    lines.push(
+      "",
+      "## News",
+      "",
+      "Short takes on releases and web ecosystem updates.",
+      "",
+      ...news.map((n) => postLine(n, "/news"))
+    );
   }
 
   if (series.length > 0) {

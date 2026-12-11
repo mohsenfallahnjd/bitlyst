@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import DifficultyBadge from "@/components/DifficultyBadge";
 import NewsletterForm from "@/components/NewsletterForm";
 import PixelSprite from "@/components/PixelSprite";
 import { PostStatsLine } from "@/components/PostCard";
 import SeriesProgress from "@/components/SeriesProgress";
-import { toSummary } from "@/lib/mdSource";
-import { getAllSeries, getSeries } from "@/lib/series";
+import { loadMarkdownDocs, toSummary } from "@/lib/mdSource";
+import { getAllSeries, getSeries, resolveRelatedSeries, resolveSeriesPrerequisites } from "@/lib/series";
 
 export function generateStaticParams() {
   return getAllSeries().map((s) => ({ slug: s.slug }));
@@ -30,12 +31,16 @@ export async function generateMetadata({ params }: PageProps<"/series/[slug]">):
 
 export default async function SeriesPage({ params }: PageProps<"/series/[slug]">) {
   const { slug } = await params;
-  const series = getSeries(slug);
+  const allPosts = loadMarkdownDocs();
+  const allSeries = getAllSeries(allPosts);
+  const series = allSeries.find((s) => s.slug === slug);
   if (!series) {
     notFound();
   }
   const total = series.parts.length + series.upcoming.length;
   const minutes = series.parts.reduce((n, p) => n + (p.readingTime ?? 0), 0);
+  const prerequisites = resolveSeriesPrerequisites(series, allPosts);
+  const relatedSeries = resolveRelatedSeries(slug, allSeries);
 
   return (
     <div className="mx-auto max-w-[42rem] space-y-10">
@@ -90,12 +95,41 @@ export default async function SeriesPage({ params }: PageProps<"/series/[slug]">
           Your guide: <strong className="font-semibold text-gray-800 dark:text-gray-200">{series.mascot.name}</strong>.{" "}
           {series.mascot.bio}
         </p>
-        <p className="text-sm text-gray-400 dark:text-gray-500">
-          {series.parts.length} of {total} parts published
-          {minutes > 0 && <> · {minutes} min total</>}
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-gray-400 dark:text-gray-500">
+          <DifficultyBadge level={series.difficulty} />
+          <span>
+            {series.parts.length} of {total} parts published
+            {minutes > 0 && <> · {minutes} min total</>}
+          </span>
+        </div>
         <SeriesProgress parts={series.parts.map(({ slug: s, title }) => ({ slug: s, title }))} />
       </header>
+
+      {prerequisites.length > 0 && (
+        <section
+          aria-labelledby="series-prerequisites-heading"
+          className="rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-surface-light dark:bg-surface-dark p-5 space-y-3"
+        >
+          <h2
+            id="series-prerequisites-heading"
+            className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500"
+          >
+            Recommended prerequisites
+          </h2>
+          <ul className="space-y-1.5 text-sm">
+            {prerequisites.map((post) => (
+              <li key={post.slug}>
+                <Link
+                  href={`/p/${post.slug}`}
+                  className="font-medium text-brand-600 dark:text-brand-400 hover:underline underline-offset-2"
+                >
+                  {post.title} →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <ol className="space-y-3">
         {series.parts.map((p, i) => (
@@ -135,6 +169,37 @@ export default async function SeriesPage({ params }: PageProps<"/series/[slug]">
           </li>
         ))}
       </ol>
+
+      {relatedSeries.length > 0 && (
+        <section aria-labelledby="related-series-heading" className="space-y-3">
+          <h2
+            id="related-series-heading"
+            className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500"
+          >
+            Related series
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {relatedSeries.map((rel) => (
+              <li key={rel.slug}>
+                <Link
+                  href={`/series/${rel.slug}`}
+                  className="group flex items-start gap-3 rounded-xl border border-gray-200/80 dark:border-gray-800 bg-surface-light dark:bg-surface-dark p-4 hover:border-gray-300 dark:hover:border-gray-700 transition-colors"
+                >
+                  <PixelSprite name={rel.mascot.sprite} size={32} animate={false} className="mt-0.5 shrink-0" />
+                  <span className="min-w-0 space-y-1">
+                    <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-[var(--accent)] transition-colors">
+                      {rel.name}
+                    </span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
+                      {rel.description}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {series.upcoming.length > 0 && <NewsletterForm />}
     </div>
