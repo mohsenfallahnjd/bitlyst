@@ -26,6 +26,9 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
 
   const title = item.seoTitle ?? item.title;
   const url = `https://bitlyst.blog/news/${item.slug}`;
+  const image = item.cover
+    ? new URL(item.cover, "https://bitlyst.blog").href
+    : `https://bitlyst.blog/og?kind=news&slug=${item.slug}`;
 
   return {
     title,
@@ -40,11 +43,13 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       publishedTime: item.publishedTime,
       modifiedTime: item.modifiedTime || item.publishedTime,
       tags: item.tags,
+      images: [{ url: image, alt: title, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description: item.summary,
+      images: [{ url: image, alt: title }],
     },
   };
 }
@@ -83,6 +88,11 @@ export default async function NewsDetailPage(props: { params: Promise<{ slug: st
               datePublished: item.publishedTime,
               dateModified: item.modifiedTime || item.publishedTime,
               author: item.authors.map((a) => ({ "@type": "Person", name: a.name, url: a.url })),
+              image: [
+                item.cover
+                  ? new URL(item.cover, "https://bitlyst.blog").href
+                  : `https://bitlyst.blog/og?kind=news&slug=${item.slug}`,
+              ],
               mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
               publisher: {
                 "@type": "Organization",

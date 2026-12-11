@@ -61,11 +61,13 @@ type OgImageOptions = {
   tags?: string[];
   /** Minutes, shown inside the coloured bar. */
   readingTime?: number;
+  /** Short section name shown in the bar, e.g. "News" or "Note". */
+  label?: string;
   /** Use the default colour whatever the tags are, for pages that cover every topic. */
   neutral?: boolean;
 };
 
-export function renderOgImage({ title, tags = [], readingTime, neutral = false }: OgImageOptions) {
+export function renderOgImage({ title, tags = [], readingTime, label, neutral = false }: OgImageOptions) {
   const { bar, ink } = neutral ? DEFAULT_TOPIC : topicColor(tags);
 
   return new ImageResponse(
@@ -85,7 +87,7 @@ export function renderOgImage({ title, tags = [], readingTime, neutral = false }
     >
       <Motif bar={bar} />
 
-      {readingTime ? (
+      {label || readingTime ? (
         <div
           style={{
             position: "absolute",
@@ -99,7 +101,7 @@ export function renderOgImage({ title, tags = [], readingTime, neutral = false }
             letterSpacing: "-0.02em",
           }}
         >
-          {readingTime} min read
+          {[label, readingTime ? `${readingTime} min read` : null].filter(Boolean).join(" · ")}
         </div>
       ) : null}
 

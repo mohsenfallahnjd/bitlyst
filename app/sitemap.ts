@@ -70,6 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(n.modifiedTime || n.publishedTime || Date.now()),
     changeFrequency: "monthly",
     priority: 0.7,
+    images: [n.cover ? new URL(n.cover, site).href : `${site}/og?kind=news&slug=${n.slug}`],
   }));
 
   // Only index /lab and its entries once at least one active/completed experiment is published
@@ -97,6 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             lastModified: new Date(note.modifiedTime || note.publishedTime || Date.now()),
             changeFrequency: "monthly" as const,
             priority: 0.7,
+            images: [note.cover ? new URL(note.cover, site).href : `${site}/og?kind=note&slug=${note.slug}`],
           })),
         ]
       : [];

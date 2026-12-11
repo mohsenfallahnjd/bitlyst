@@ -23,9 +23,11 @@ export function generateStaticParams() {
   return params.length > 0 ? params : [{ slug: "__empty__" }];
 }
 
-/** Absolute share image when a note sets `cover` in frontmatter. */
-function shareImage(note: { cover?: string }) {
-  return note.cover ? new URL(note.cover, "https://bitlyst.blog").href : undefined;
+/** Cover when the note has one, otherwise the generated share card. */
+function shareImage(note: { slug: string; cover?: string }) {
+  return note.cover
+    ? new URL(note.cover, "https://bitlyst.blog").href
+    : `https://bitlyst.blog/og?kind=note&slug=${note.slug}`;
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -54,13 +56,13 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
       publishedTime: note.publishedTime,
       modifiedTime: note.modifiedTime || note.publishedTime,
       tags: note.tags,
-      ...(image ? { images: [{ url: image, alt: imageAlt, width: 1200, height: 630 }] } : {}),
+      images: [{ url: image, alt: imageAlt, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title: note.title,
       description: note.summary,
-      ...(image ? { images: [{ url: image, alt: imageAlt }] } : {}),
+      images: [{ url: image, alt: imageAlt }],
     },
   };
 }
@@ -109,6 +111,7 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
               datePublished: note.publishedTime,
               dateModified: note.modifiedTime || note.publishedTime,
               author: note.authors.map((a) => ({ "@type": "Person", name: a.name, url: a.url })),
+              image: [shareImage(note)],
               mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
               publisher: {
                 "@type": "Organization",
