@@ -124,6 +124,7 @@ seriesOrder: 1
 - **Book Bites** — one brief per software book: the 3–5 ideas worth keeping and how to use them. Briefs have their own shape and copyright rules: follow [BOOK_BRIEF_GUIDE.md](BOOK_BRIEF_GUIDE.md).
 - **Common Mistakes** — one bug pattern per post: what you wrote, what actually runs, and the habit that prevents it.
 - **Engineering** — system-design staples in plain words: the mental model, when it matters, and the interview answer.
+- **Behind the Scenes** — how modern dev tools, bundlers, runtimes, and frameworks actually work under the hood.
 
 When a part is published, remove its title from `upcoming` in `lib/series.ts`.
 

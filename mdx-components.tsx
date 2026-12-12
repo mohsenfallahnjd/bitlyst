@@ -3,6 +3,7 @@ import CodeBlock from "@/components/CodeBlock";
 import DeepDive from "@/components/DeepDive";
 import FadeImage from "@/components/FadeImage";
 import FlowDiagram from "@/components/FlowDiagram";
+import GoRoutePlayground from "@/components/GoRoutePlayground";
 import ParallelFlow from "@/components/ParallelFlow";
 
 const baseHeading = "font-bold tracking-tight text-gray-900 dark:text-gray-50 scroll-mt-24";
@@ -88,6 +89,7 @@ const components: MDXComponents = {
   },
   DeepDive,
   FlowDiagram,
+  GoRoutePlayground,
   ParallelFlow,
 };
 

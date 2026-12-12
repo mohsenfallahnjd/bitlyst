@@ -32,6 +32,12 @@ const nextConfig = {
       // posts moved from /blog/<slug> to /p/<slug>, the index from /blog to /posts
       { source: "/blog", destination: "/posts", permanent: true },
       { source: "/blog/:slug+", destination: "/p/:slug+", permanent: true },
+      // retired /news and /lab sections — folded into articles & series
+      { source: "/news", destination: "/posts", permanent: true },
+      { source: "/news/nextjs-16-5-go-routes", destination: "/p/nextjs-go-routes-behind-the-scenes", permanent: true },
+      { source: "/news/:slug", destination: "/posts", permanent: true },
+      { source: "/lab", destination: "/series/under-the-benchmark", permanent: true },
+      { source: "/lab/:slug", destination: "/p/:slug", permanent: true },
       {
         source: "/",
         has: [{ type: "query", key: "tag", value: "(?<tag>[a-zA-Z0-9-]+)" }],

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { loadLabDocs, loadMarkdownDocs, loadNewsDocs, loadNoteDocs } from "@/lib/mdSource";
+import { loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics, getPostsByTopic, MIN_INDEXABLE_POSTS } from "@/lib/tags";
 
@@ -7,22 +7,15 @@ const site = "https://bitlyst.blog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = loadMarkdownDocs();
-  const news = loadNewsDocs();
-  const lab = loadLabDocs();
   const notes = loadNoteDocs();
   const latest = posts[0]?.modifiedTime || posts[0]?.publishedTime;
   const lastPost = latest ? new Date(latest) : new Date();
-  const latestNews = news[0]?.modifiedTime || news[0]?.publishedTime;
-  const lastNews = latestNews ? new Date(latestNews) : lastPost;
-  const latestLab = lab[0]?.modifiedTime || lab[0]?.publishedTime;
-  const lastLab = latestLab ? new Date(latestLab) : lastPost;
   const latestNote = notes[0]?.modifiedTime || notes[0]?.publishedTime;
   const lastNote = latestNote ? new Date(latestNote) : lastPost;
 
   const base: MetadataRoute.Sitemap = [
     { url: site, lastModified: lastPost, changeFrequency: "daily", priority: 1 },
     { url: `${site}/posts`, lastModified: lastPost, changeFrequency: "daily", priority: 0.9 },
-    { url: `${site}/news`, lastModified: lastNews, changeFrequency: "daily", priority: 0.8 },
     { url: `${site}/tags`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.6 },
     { url: `${site}/series`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.7 },
     { url: `${site}/about`, changeFrequency: "monthly", priority: 0.4 },
@@ -65,29 +58,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
 
-  const newsEntries: MetadataRoute.Sitemap = news.map((n) => ({
-    url: `${site}/news/${n.slug}`,
-    lastModified: new Date(n.modifiedTime || n.publishedTime || Date.now()),
-    changeFrequency: "monthly",
-    priority: 0.7,
-    images: [n.cover ? new URL(n.cover, site).href : `${site}/og?kind=news&slug=${n.slug}`],
-  }));
-
-  // Only index /lab and its entries once at least one active/completed experiment is published
-  const labEntries: MetadataRoute.Sitemap =
-    lab.length > 0
-      ? [
-          { url: `${site}/lab`, lastModified: lastLab, changeFrequency: "weekly", priority: 0.8 },
-          ...lab.map((exp) => ({
-            url: `${site}/lab/${exp.slug}`,
-            lastModified: new Date(exp.modifiedTime || exp.publishedTime || Date.now()),
-            changeFrequency: "monthly" as const,
-            priority: 0.8,
-            ...(exp.cover ? { images: [new URL(exp.cover, site).href] } : {}),
-          })),
-        ]
-      : [];
-
   // Only index /notes and its entries once at least one note is published
   const noteEntries: MetadataRoute.Sitemap =
     notes.length > 0
@@ -103,5 +73,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ]
       : [];
 
-  return [...base, ...postEntries, ...newsEntries, ...labEntries, ...noteEntries, ...topicEntries, ...seriesEntries];
+  return [...base, ...postEntries, ...noteEntries, ...topicEntries, ...seriesEntries];
 }

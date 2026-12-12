@@ -58,6 +58,15 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
   - Model: the code ships dark; a switch turns it on.
   - Why: core idea behind trunk-based development and safe rollouts.
 - [ ] **The N+1 query problem**
+
+### Behind the Scenes (`behind-the-scenes`)
+
+- [ ] **How Turbopack chunks your code** — `behind-the-scenes`
+  - Model: splitting a bundle into shared boxes so one edit doesn't force the browser to re-download the whole app.
+  - Why: inspired by `nextjs.org/blog/turbopack-chunking`.
+- [ ] **Behind the scenes of `bun install`** — `behind-the-scenes`
+  - Model: hardlinks, a binary lockfile, and parallel syscalls instead of copying thousands of files one by one.
+  - Why: inspired by `bun.com/blog/behind-the-scenes-of-bun-install`.
   - Model: one trip to the shop per item instead of one trip with a list.
   - Why: the most common backend performance bug; frontend devs hit it in server components too.
 - [ ] **Rate limiting: the token bucket**
@@ -92,6 +101,7 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **Next.js route.go: Why Go Routes Are Faster** (Behind the Scenes #1) → `nextjs-go-routes-behind-the-scenes`
 - [x] **browser() in React: Render Only in the Browser** → `react-dom-browser`
 - [x] **try/catch Misses Promises You Don't Await** (Common Mistakes #4) → `try-catch-misses-promises`
 - [x] **Does AI Actually Learn? Human vs Machine Learning** → `does-ai-actually-learn`

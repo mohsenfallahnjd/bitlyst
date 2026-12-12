@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
-import { loadLabDocs, loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
+import { loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export async function GET() {
   const posts = loadMarkdownDocs();
-  const lab = loadLabDocs();
   const notes = loadNoteDocs();
   const site = "https://bitlyst.blog";
 
   const feedEntries = [
     ...posts.map((p) => ({ ...p, url: `${site}/p/${p.slug}` })),
-    ...lab.map((exp) => ({ ...exp, url: `${site}/lab/${exp.slug}` })),
     ...notes.map((note) => ({ ...note, url: `${site}/notes/${note.slug}` })),
   ].sort((a, b) => new Date(b.publishedTime ?? "").getTime() - new Date(a.publishedTime ?? "").getTime());
 

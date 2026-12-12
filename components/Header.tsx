@@ -16,7 +16,7 @@ export default function Header() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-3.5 sm:gap-6" aria-label="Main">
+        <nav className="flex items-center gap-4 sm:gap-5 shrink-0" aria-label="Main">
           <NavLinks />
           <Link
             href="/search"

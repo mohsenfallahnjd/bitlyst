@@ -9,12 +9,8 @@ mock.module("server-only", () => ({}));
 import { getRelatedPosts } from "@/components/RelatedPosts";
 import {
   type DocMeta,
-  type LabMeta,
   loadDocBySlugFromDir,
   loadDocsFromDir,
-  loadLabBySlugFromDir,
-  loadLabDocs,
-  loadLabDocsFromDir,
   loadMarkdownBySlug,
   loadMarkdownDocs,
   loadNoteBySlugFromDir,
@@ -22,7 +18,6 @@ import {
   loadNoteDocsFromDir,
   type NoteMeta,
   parseDoc,
-  parseLabDoc,
   parseNoteDoc,
 } from "@/lib/mdSource";
 import { resolveRelationships, validateRelationships } from "@/lib/relationships";
@@ -335,127 +330,6 @@ describe("Sitemap & slug invariants", () => {
   });
 });
 
-describe("Engineering Lab content model", () => {
-  let labDir: string;
-
-  beforeAll(() => {
-    labDir = fs.mkdtempSync(path.join(os.tmpdir(), "bitlyst-lab-test-"));
-    fs.writeFileSync(
-      path.join(labDir, "active-exp.mdx"),
-      `---
-title: "Active Experiment"
-summary: "Currently running benchmark."
-category: "React Internals"
-status: "active"
-level: "advanced"
-publishedTime: "2026-06-10"
-tags: ["React", "Performance"]
-repoUrl: "https://github.com/mohsenfallahnjd/bitlyst"
-demoUrl: "https://bitlyst.blog"
-relatedPosts: ["react-fiber-explained"]
-references:
-  - label: "React Docs"
-    url: "https://react.dev"
----
-${"word ".repeat(200)}
-`
-    );
-    fs.writeFileSync(
-      path.join(labDir, "completed-exp.mdx"),
-      `---
-title: "Completed Experiment"
-publishedTime: "2026-05-01"
-status: "completed"
----
-Completed body.
-`
-    );
-    fs.writeFileSync(
-      path.join(labDir, "archived-exp.mdx"),
-      `---
-title: "Archived Experiment"
-publishedTime: "2025-01-01"
-status: "archived"
----
-Archived body.
-`
-    );
-    fs.writeFileSync(
-      path.join(labDir, "draft-exp.mdx"),
-      `---
-title: "Draft Experiment"
-publishedTime: "2026-07-01"
-status: "active"
-draft: true
----
-Draft body.
-`
-    );
-  });
-
-  afterAll(() => {
-    fs.rmSync(labDir, { recursive: true, force: true });
-  });
-
-  it("parses typed Lab fields, derives readingTime, and defaults invalid/missing status to completed", () => {
-    const valid = parseLabDoc(
-      "test-exp",
-      `---
-title: "Test Exp"
-category: "V8"
-status: "active"
-level: "intermediate"
-publishedTime: "2026-06-01"
-repoUrl: "https://github.com/mohsenfallahnjd/bitlyst"
-relatedPosts: ["javascript-event-loop"]
----
-${"word ".repeat(400)}
-`
-    );
-    expect(valid.status).toBe("active");
-    expect(valid.category).toBe("V8");
-    expect(valid.level).toBe("intermediate");
-    expect(valid.repoUrl).toBe("https://github.com/mohsenfallahnjd/bitlyst");
-    expect(valid.relatedPosts).toEqual(["javascript-event-loop"]);
-    expect(valid.readingTime).toBe(2);
-
-    const defaulted = parseLabDoc(
-      "no-status",
-      `---
-title: "No Status"
-status: "unknown-value"
----
-Short body.
-`
-    );
-    expect(defaulted.status).toBe("completed");
-  });
-
-  it("excludes drafts and archived experiments from default listing, but allows includeArchived", () => {
-    const defaultList = loadLabDocsFromDir(labDir);
-    expect(defaultList.map((e) => e.slug)).toEqual(["active-exp", "completed-exp"]);
-
-    const withArchived = loadLabDocsFromDir(labDir, { includeArchived: true });
-    expect(withArchived.map((e) => e.slug)).toEqual(["active-exp", "completed-exp", "archived-exp"]);
-  });
-
-  it("keeps archived experiments accessible by slug while rejecting drafts and path traversal", () => {
-    expect(loadLabBySlugFromDir(labDir, "archived-exp")?.status).toBe("archived");
-    expect(loadLabBySlugFromDir(labDir, "draft-exp")).toBeNull();
-    expect(loadLabBySlugFromDir(labDir, "../package")).toBeNull();
-    expect(loadLabBySlugFromDir(labDir, "_archive/old")).toBeNull();
-  });
-
-  it("verifies any published Lab relatedPosts resolve to existing articles", () => {
-    const publishedLab = loadLabDocs({ includeArchived: true });
-    for (const exp of publishedLab) {
-      for (const postSlug of exp.relatedPosts ?? []) {
-        expect(loadMarkdownBySlug(postSlug)).not.toBeNull();
-      }
-    }
-  });
-});
-
 describe("Engineering Notes content model", () => {
   let notesDir: string;
 
@@ -574,22 +448,6 @@ ${"word ".repeat(200)}
   });
 });
 
-function makeLab(overrides: Partial<LabMeta> & { slug: string }): LabMeta {
-  return {
-    title: overrides.slug,
-    summary: "",
-    status: "completed",
-    publishedTime: "2026-01-01",
-    modifiedTime: "2026-01-01",
-    tags: [],
-    authors: [{ name: "Mohsen Fallahnejad", url: "https://themohsen.me" }],
-    draft: false,
-    content: "Lab body.",
-    readingTime: 1,
-    ...overrides,
-  };
-}
-
 function makeNote(overrides: Partial<NoteMeta> & { slug: string }): NoteMeta {
   return {
     title: overrides.slug,
@@ -609,83 +467,70 @@ describe("Cross-content relationships", () => {
   it("resolves forward relationships in authored order across all content types", () => {
     const collections = {
       posts: [
-        makePost({ slug: "p1", relatedPosts: ["p3", "p2"], relatedLab: ["l1"], relatedNotes: ["n1"] }),
+        makePost({ slug: "p1", relatedPosts: ["p3", "p2"], relatedNotes: ["n1"] }),
         makePost({ slug: "p2" }),
         makePost({ slug: "p3" }),
       ],
-      lab: [makeLab({ slug: "l1" })],
       notes: [makeNote({ slug: "n1" })],
     };
 
     const res = resolveRelationships({ kind: "post", slug: "p1" }, collections);
     expect(res.posts.map((i) => i.slug)).toEqual(["p3", "p2"]);
-    expect(res.lab.map((i) => i.href)).toEqual(["/lab/l1"]);
     expect(res.notes.map((i) => i.href)).toEqual(["/notes/n1"]);
   });
 
   it("appends bidirectional reverse references sorted by publishedTime desc and deduplicates mutual links", () => {
     const collections = {
-      posts: [makePost({ slug: "p1", relatedLab: ["l-explicit"] })],
-      lab: [
-        makeLab({ slug: "l-explicit", publishedTime: "2026-01-01", relatedPosts: ["p1"] }),
-        makeLab({ slug: "l-older", publishedTime: "2026-02-01", relatedPosts: ["p1"] }),
-        makeLab({ slug: "l-newer", publishedTime: "2026-05-01", relatedPosts: ["p1"] }),
+      posts: [makePost({ slug: "p1", relatedNotes: ["n-explicit"] })],
+      notes: [
+        makeNote({ slug: "n-explicit", publishedTime: "2026-01-01", relatedPosts: ["p1"] }),
+        makeNote({ slug: "n-older", publishedTime: "2026-02-01", relatedPosts: ["p1"] }),
+        makeNote({ slug: "n-newer", publishedTime: "2026-06-01", relatedPosts: ["p1"] }),
       ],
-      notes: [makeNote({ slug: "n-rev", publishedTime: "2026-06-01", relatedPosts: ["p1"] })],
     };
 
     const res = resolveRelationships({ kind: "post", slug: "p1" }, collections);
     // Explicit first, then reverse sorted newest-first, with mutual link deduplicated
-    expect(res.lab.map((i) => i.slug)).toEqual(["l-explicit", "l-newer", "l-older"]);
-    expect(res.notes.map((i) => i.slug)).toEqual(["n-rev"]);
+    expect(res.notes.map((i) => i.slug)).toEqual(["n-explicit", "n-newer", "n-older"]);
   });
 
-  it("prevents self-references, skips missing/draft slugs, and excludes archived Lab experiments", () => {
+  it("prevents self-references and skips missing/draft slugs", () => {
     const collections = {
       posts: [
         makePost({
           slug: "p1",
           relatedPosts: ["p1", "missing-post", "draft-post"],
-          relatedLab: ["archived-lab", "active-lab"],
           relatedNotes: ["draft-note"],
         }),
         makePost({ slug: "draft-post", draft: true }),
-      ],
-      lab: [
-        makeLab({ slug: "archived-lab", status: "archived", relatedPosts: ["p1"] }),
-        makeLab({ slug: "active-lab", status: "active" }),
       ],
       notes: [makeNote({ slug: "draft-note", draft: true, relatedPosts: ["p1"] })],
     };
 
     const res = resolveRelationships({ kind: "post", slug: "p1" }, collections);
     expect(res.posts).toEqual([]);
-    expect(res.lab.map((i) => i.slug)).toEqual(["active-lab"]);
     expect(res.notes).toEqual([]);
   });
 
-  it("strictly validates missing, draft, archived, self, and duplicate relationship slugs", () => {
+  it("strictly validates missing, draft, self, and duplicate relationship slugs", () => {
     const collections = {
       posts: [
         makePost({
           slug: "p1",
           relatedPosts: ["p1", "p2", "p2", "missing", "draft-p"],
-          relatedLab: ["archived-l"],
         }),
         makePost({ slug: "p2" }),
         makePost({ slug: "draft-p", draft: true }),
       ],
-      lab: [makeLab({ slug: "archived-l", status: "archived" })],
       notes: [],
     };
 
     const errors = validateRelationships(collections);
-    expect(errors.length).toBe(5);
+    expect(errors.length).toBe(4);
     expect(errors.some((e) => e.includes("references itself"))).toBe(true);
     expect(errors.some((e) => e.includes("duplicate"))).toBe(true);
     expect(errors.some((e) => e.includes('"missing"'))).toBe(true);
     expect(errors.some((e) => e.includes('"draft-p"'))).toBe(true);
-    expect(errors.some((e) => e.includes('"archived-l"'))).toBe(true);
   });
 
   it("excludes explicit RelatedContent articles from Read next recommendations", () => {
@@ -706,7 +551,6 @@ describe("Cross-content relationships", () => {
   it("verifies live published content has zero relationship integrity errors", () => {
     const errors = validateRelationships({
       posts: loadMarkdownDocs(),
-      lab: loadLabDocs({ includeArchived: true }),
       notes: loadNoteDocs(),
     });
     expect(errors).toEqual([]);

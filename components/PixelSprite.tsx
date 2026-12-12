@@ -251,6 +251,40 @@ const SPRITES = {
       grid: [".ZZZ.", ".ZZZ.", ".ZZZ.", ".ZZZ.", ".ZZZ.", ".Z.Z."],
     },
   },
+  // Behind the Scenes — a slate-blue inspector holding a glowing magnifying glass
+  lens: {
+    palette: { K: OUTLINE, P: "#16181e", B: "#4a90d9", b: "#3269a8", L: "#cfe8ff", W: "#ffffff" },
+    body: [
+      "................",
+      "....KKKKKKKK....",
+      "...KBBBBBBBBK...",
+      "..KBBBBBBBBBBK..",
+      "..KBWWPBBWWPBK..",
+      "..KBWWPBBWWPBK..",
+      "..KBBBBBBBBBBK..",
+      "..KBBBLPPBLBBK..",
+      "..KBBBBBBBBBBK..",
+      "..KbbbbbbbbbbK..",
+      "...KKKKKKKKKK...",
+      "....KK....KK....",
+      "...KKK....KKK...",
+      "................",
+      "................",
+      "................",
+    ],
+    lids: [
+      [4, 4, 3, 2],
+      [9, 4, 3, 2],
+    ],
+    lidColor: "#4a90d9",
+    // golden magnifying glass
+    prop: {
+      palette: { G: "#f59e0b", L: "#fef3c7" },
+      x: 16,
+      y: 0,
+      grid: [".GGG.", "GLLLG", "GLLLG", ".GGG.", "...G.", "....G"],
+    },
+  },
 } satisfies Record<string, Sprite>;
 
 export type SpriteName = keyof typeof SPRITES;

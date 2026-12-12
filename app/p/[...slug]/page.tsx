@@ -32,7 +32,7 @@ import TOC from "@/components/TOC";
 import ViewCounter from "@/components/ViewCounter";
 import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_SIZES, HERO_COVER_WIDTH } from "@/lib/cover";
 import { tagSlug } from "@/lib/format";
-import { loadLabDocs, loadMarkdownBySlug, loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
+import { loadMarkdownBySlug, loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
 import rehypeImageSize from "@/lib/rehypeImageSize";
 import { resolveRelationships } from "@/lib/relationships";
 import { useMDXComponents } from "@/mdx-components";
@@ -60,7 +60,7 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
   const allPosts = loadMarkdownDocs();
   const relationships = resolveRelationships(
     { kind: "post", slug: post.slug },
-    { posts: allPosts, lab: loadLabDocs(), notes: loadNoteDocs() }
+    { posts: allPosts, notes: loadNoteDocs() }
   );
 
   return (

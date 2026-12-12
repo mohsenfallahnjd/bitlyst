@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+/** Keep the sticky header to a few primary destinations; the footer lists the rest. */
 const NAV = [
   { label: "Articles", href: "/posts" },
-  { label: "News", href: "/news" },
   { label: "Series", href: "/series" },
-  { label: "Topics", href: "/tags" },
-  // About is in the footer too — drop it from the header on small phones to keep it on one line
-  { label: "About", href: "/about", className: "hidden sm:inline" },
+  { label: "About", href: "/about" },
 ];
 
 export default function NavLinks() {
@@ -23,7 +21,7 @@ export default function NavLinks() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`${item.className ?? ""} text-sm transition-colors ${
+            className={`text-sm transition-colors whitespace-nowrap ${
               active
                 ? "font-medium text-gray-900 dark:text-gray-50"
                 : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"

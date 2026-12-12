@@ -1,0 +1,149 @@
+---
+title: "Packed vs. Holey Arrays in JavaScript: What V8 Actually Optimizes"
+seoTitle: "Packed vs Holey Arrays in V8: Benchmarks & NoElementsProtector"
+summary: "Measuring packed vs. filled-holey arrays across 9 operations in V8 12.4 — why most loops stay close, why spread slows down, and what breaks NoElementsProtector."
+level: "intermediate"
+series: "under-the-benchmark"
+seriesOrder: 8
+publishedTime: "2026-12-12"
+modifiedTime: "2026-12-12"
+tags: ["javascript", "v8", "performance", "arrays", "benchmarks"]
+repoUrl: "https://github.com/mohsenfallahnjd/bitlyst/tree/main/lab/packed-vs-holey-arrays"
+relatedPosts:
+  - "v8-packed-vs-holey-arrays"
+  - "v8-compiler-tiers"
+  - "v8-hidden-classes-inline-cache"
+references:
+  - label: "V8 Blog — Elements kinds in V8 (Mathias Bynens)"
+    url: "https://v8.dev/blog/elements-kinds"
+  - label: "V8 Source — elements-kind.h & protectors.h"
+    url: "https://chromium.googlesource.com/v8/v8/"
+  - label: "ECMAScript Specification — Array.prototype.slice & Spread"
+    url: "https://tc39.es/ecma262/"
+---
+
+A common piece of JavaScript performance advice says: never initialize an array with `new Array(n)`, because V8 marks it as **holey**, and holey arrays are slower.
+
+That raises a more specific question: **are holey arrays actually slower when every array slot contains a value?**
+
+To find out, this investigation compares `PACKED_*` and `HOLEY_*` arrays that hold the exact same `100,000` elements — zero actual holes in either — across nine common operations on V8 `12.4`, then tests what happens when real holes exist and when `Array.prototype` is modified.
+
+## Why V8 distinguishes packed and holey arrays
+
+V8 tracks an **elements kind** for every array: what type of values it holds (`SMI` small integers, `DOUBLE` floats, or general `ELEMENTS` objects) and whether the backing store may contain gaps (`PACKED` vs. `HOLEY`).
+
+Transitions only move in one direction, from more specific to more general. Creating an array with `new Array(100_000)` allocates a `HOLEY_SMI_ELEMENTS` backing store full of internal hole sentinels (`the_hole`). Filling every index from `0` to `99_999` removes all actual holes, but V8 does not scan the array to transition its elements kind back to `PACKED_SMI_ELEMENTS`.
+
+The label stays `HOLEY_*` permanently. What matters in practice is how much that label costs in modern V8 when no slots are actually empty.
+
+## What the experiment measures and how arrays are constructed
+
+To isolate the elements kind without confounding variables, every filled comparison uses two arrays of identical length (`N = 100,000`) and identical values in every slot:
+
+- **Packed (`PACKED_*`):** constructed from `[]` using `.push(...)` from `0` to `N - 1`.
+- **Filled holey (`HOLEY_*`, 0 actual holes):** constructed with `new Array(N)` and filled sequentially with `a[i] = ...` for every index.
+- **Actually sparse (`HOLEY_SMI`, 10% holes):** constructed with `new Array(N)` and leaving every 10th slot (`i % 10 === 0`) unassigned.
+
+Before timing anything, `verify-kinds.mjs` inspects each array with `node --allow-natives-syntax` to confirm both its V8 elements kind and its actual hole count (`!(i in arr)`). All six filled variants are verified to contain **0 actual holes**, while the three `new Array(N)` variants retain `hasHoleyElements === true`.
+
+Each `(operation, variant)` pair runs in an **isolated child Node.js process** so TurboFan call-site feedback stays monomorphic and heap/GC state does not bleed between packed and holey runs. Every worker runs `8` warm-up batches followed by `21` measured batches, accumulating a numeric `sink` checksum to prevent dead-code elimination. Timings are normalized to milliseconds per single operation over `100,000` elements and summarized by median and interquartile range (`IQR = p75 - p25`).
+
+## Environment and reproducibility
+
+All measurements in this report were collected on:
+
+| Property | Value |
+| :--- | :--- |
+| **Node.js** | `v22.18.0` |
+| **V8** | `12.4.254.21-node.27` |
+| **OS / Kernel** | macOS (`darwin`), Darwin Kernel `27.2.0` (`RELEASE_ARM64_T6030`) |
+| **Architecture** | `arm64` (Apple Silicon, 18 GB RAM) |
+| **Array size (`N`)** | `100,000` elements |
+
+The benchmark scripts live in the repository under [`lab/packed-vs-holey-arrays/`](https://github.com/mohsenfallahnjd/bitlyst/tree/main/lab/packed-vs-holey-arrays) (`verify-kinds.mjs` and `benchmark.mjs`) with zero external dependencies. To reproduce:
+
+```bash
+node --allow-natives-syntax lab/packed-vs-holey-arrays/verify-kinds.mjs
+node lab/packed-vs-holey-arrays/benchmark.mjs
+```
+
+## Filled holey arrays: benchmark results
+
+### Experiment 1: `PACKED_SMI` vs. filled `HOLEY_SMI` (0 actual holes)
+
+| Operation | `PACKED_SMI` median (IQR) | `HOLEY_SMI` median (IQR) | Ratio (`HOLEY / PACKED`) |
+| :--- | ---: | ---: | ---: |
+| `for` sum | `0.0713 ms` (`0.0020`) | `0.0680 ms` (`0.0124`) | `0.95×` |
+| Random indexed read | `0.0777 ms` (`0.0021`) | `0.1130 ms` (`0.0174`) | `1.45×` |
+| `for..of` sum | `0.5312 ms` (`0.0101`) | `0.5253 ms` (`0.0036`) | `0.99×` |
+| `reduce` | `0.6768 ms` (`0.0111`) | `0.6818 ms` (`0.0070`) | `1.01×` |
+| `map` | `0.6017 ms` (`0.0229`) | `0.6002 ms` (`0.0114`) | `1.00×` |
+| `filter` | `0.6946 ms` (`0.0456`) | `0.7183 ms` (`0.0201`) | `1.03×` |
+| `slice()` | `0.0810 ms` (`0.0057`) | `0.0810 ms` (`0.0051`) | `1.00×` |
+| Spread (`[...arr]`) | `0.0798 ms` (`0.0065`) | `0.1682 ms` (`0.0475`) | `2.11×` |
+| `includes(-1)` (miss) | `0.0142 ms` (`0.0013`) | `0.0147 ms` (`0.0007`) | `1.04×` |
+
+In this environment, **seven of nine tested SMI operations were within ±5%** (`0.95×` to `1.04×`). The two clear exceptions were **spread (`2.11×`, `0.0798 ms` → `0.1682 ms`)** and **random indexed reads (`1.45×`, `0.0777 ms` → `0.1130 ms`)**.
+
+### Experiment 2: `DOUBLE` and `ELEMENTS` (filled, 0 actual holes)
+
+| Operation | Packed baseline median | Filled holey median | Ratio (`HOLEY / PACKED`) |
+| :--- | ---: | ---: | ---: |
+| `for` sum (`DOUBLE`) | `0.0640 ms` | `0.0602 ms` | `0.94×` |
+| `map` (`DOUBLE`) | `1.0580 ms` | `1.0809 ms` | `1.02×` |
+| `slice()` (`DOUBLE`) | `0.0894 ms` | `0.0888 ms` | `0.99×` |
+| Spread (`DOUBLE`) | `0.0809 ms` | `0.1289 ms` | `1.59×` |
+| `for` sum (`ELEMENTS`) | `0.0865 ms` | `0.1003 ms` | `1.16×` |
+| `map` (`ELEMENTS`) | `0.6159 ms` | `0.5984 ms` | `0.97×` |
+| `slice()` (`ELEMENTS`) | `0.0887 ms` | `0.0894 ms` | `1.01×` |
+| Spread (`ELEMENTS`) | `0.0897 ms` | `0.1621 ms` | `1.81×` |
+
+The same pattern holds across `DOUBLE` and `ELEMENTS`: `map` and `slice()` stayed within ±3%, while **spread was consistently slower (`1.59×` on `DOUBLE`, `1.81×` on `ELEMENTS`)**, and `for` sum over object elements was `1.16×` (`0.0865 ms` → `0.1003 ms`).
+
+## Why `slice()` and `[...arr]` behave differently
+
+Both `arr.slice()` and `[...arr]` copy an array, yet in every elements kind `slice()` measured `0.99×–1.01×` while `[...arr]` measured `1.59×–2.11×`.
+
+The difference comes from the ECMAScript specification:
+
+- **`Array.prototype.slice()` preserves holes.** If index `k` is missing in the source array, it remains missing in the copy. V8 can copy the backing store directly (`CloneFastJSArray`) for both packed and holey arrays.
+- **Spread (`[...arr]`) iterates the array and turns holes into `undefined`.** For `PACKED_*` arrays, V8 knows no holes exist and can still bulk-copy the backing store. For `HOLEY_*` arrays, V8 must take a hole-filling path (`CloneFastJSArrayFillingHoles`) and inspect every slot for `the_hole` — even when every slot was filled.
+
+## What happens when actual holes exist
+
+Filled holey arrays have zero actual holes. Experiment 3 introduces **10% actual holes** (`10,000` unassigned slots in a `100,000`-element `HOLEY_SMI` array) and sums defined values (`if (v !== undefined) s += v`):
+
+| Operation | Baseline median | Variant median | Ratio |
+| :--- | ---: | ---: | ---: |
+| `for` sum (`packed_smi` vs. `10% holes`) | `0.0711 ms` | `0.0675 ms` | `0.95×` |
+| `for` sum (`10% holes` vs. prototype polluted) | `0.0674 ms` | `0.7078 ms` | `10.51×` |
+| Spread (`10% holes` vs. prototype polluted) | `0.1491 ms` | `1.9193 ms` | `12.88×` |
+
+Even with 10% actual holes, the sequential `for` loop stayed at `0.0675 ms` (`0.95×` vs. packed). That only changed when `Array.prototype` was modified — an **intentionally unusual test condition** designed to isolate V8's protector mechanism.
+
+## The role of `NoElementsProtector`
+
+In JavaScript, reading a missing index (a hole) on an array must walk the prototype chain (`Array.prototype` → `Object.prototype`) to check whether an inherited property exists at that index.
+
+Walking the prototype chain on every hole would be expensive. To avoid it, V8 maintains an internal protector cell called **`NoElementsProtector`**, which tracks whether any indexed properties have ever been defined on `Array.prototype` or `Object.prototype`.
+
+- **While `NoElementsProtector` is intact** (the normal case in almost all programs), TurboFan compiles a hole read as a fast inline check against `the_hole` and yields `undefined` directly without touching the prototype chain.
+- **When `NoElementsProtector` is invalidated** — as in Experiment 3 via `Object.defineProperty(Array.prototype, N + 10, ...)` — V8 must abandon that assumption and fall back to slower prototype-aware paths. In this environment, that single change pushed `for` sum from `0.0674 ms` to `0.7078 ms` (`10.51×`) and spread from `0.1491 ms` to `1.9193 ms` (`12.88×`).
+
+## What these results mean for real applications
+
+These numbers are **microbenchmark results**, not guaranteed application-level speedups. Look at the absolute timings: over `100,000` elements, the largest filled-holey penalty (`[...arr]` on `HOLEY_SMI`) was **0.0884 ms** (`0.0798 ms` vs. `0.1682 ms`).
+
+In typical web applications dominated by DOM updates, network I/O, or JSON serialization, an extra fraction of a millisecond per 100k-element copy will rarely be visible. Still, the practical habits remain cheap and worthwhile:
+
+- Prefer `[]` + `push`, `map`, `filter`, or `Array.from` over `new Array(n)` when building arrays, especially if they will be copied with spread or accessed randomly in hot loops.
+- Never define indexed properties on `Array.prototype` or `Object.prototype` — doing so invalidates `NoElementsProtector` globally for the entire isolate.
+- Profile before rewriting working code; elements kinds are neither universally slow nor universally harmless.
+
+## Limitations and conclusions
+
+- **Environment-specific:** All timings reflect Node.js `v22.18.0` (V8 `12.4.254.21-node.27`) on Apple Silicon (`arm64`). Ratios should not be generalized to other CPUs, other V8 versions, SpiderMonkey, or JavaScriptCore.
+- **Monomorphic isolation:** Each worker ran a single variant in isolation. Real codebases often pass both packed and holey arrays through the same function, making call sites polymorphic — a separate effect not measured here.
+- **Cache residency:** A `100,000`-element SMI array fits largely in L2/system cache on this hardware; multi-million-element arrays become memory-bandwidth bound and can show different ratios.
+
+**Conclusion:** On V8 `12.4`, a `HOLEY_*` label on a fully populated array did not slow down most sequential operations (`for`, `for..of`, `map`, `filter`, `reduce`, `slice`, `includes` were all within ±5% on SMI arrays). The measurable penalties appeared where V8 cannot skip hole-handling — notably `[...arr]` (`1.59×–2.11×`) and random indexed reads (`1.45×`) — and only escalated by an order of magnitude when `NoElementsProtector` was deliberately invalidated.

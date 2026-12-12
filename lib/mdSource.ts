@@ -28,8 +28,6 @@ export type DocMeta = {
   coverAlt?: string;
   /** newsletters/sites that featured the post, shown as a badge on the post and listed on /about */
   featuredIn?: { name: string; url: string }[];
-  /** official source links for news briefs (release posts, RFCs, changelogs) */
-  sources?: { label: string; url: string }[];
   /** optional GitHub repository URL for reproducible code or benchmarks */
   repoUrl?: string;
   /** optional live demo URL */
@@ -38,44 +36,7 @@ export type DocMeta = {
   references?: { label: string; url: string }[];
   /** optional explicit cross-content relationships */
   relatedPosts?: string[];
-  relatedLab?: string[];
   relatedNotes?: string[];
-};
-
-export type LabStatus = "active" | "completed" | "archived";
-
-/** Frontmatter fields for Engineering Lab entries (docs/lab/*.mdx). */
-export type LabFrontmatter = {
-  slug: string;
-  title: string;
-  seoTitle?: string;
-  summary?: string;
-  category?: string;
-  status: LabStatus;
-  level?: "beginner" | "intermediate" | "advanced";
-  publishedTime?: string;
-  modifiedTime?: string;
-  publishOrder?: number;
-  cover?: string;
-  coverAlt?: string;
-  tags?: string[];
-  authors: { name: string; url: string; avatar?: string }[];
-  draft?: boolean;
-  repoUrl?: string;
-  demoUrl?: string;
-  /** Slugs of related evergreen articles in docs/ */
-  relatedPosts?: string[];
-  /** Slugs of related Engineering Lab experiments in docs/lab/ */
-  relatedLab?: string[];
-  /** Slugs of related Engineering Notes in docs/notes/ */
-  relatedNotes?: string[];
-  references?: { label: string; url: string }[];
-};
-
-/** Lab entry with derived runtime properties (`content`, `readingTime`). */
-export type LabMeta = LabFrontmatter & {
-  content: string;
-  readingTime: number;
 };
 
 /** Frontmatter fields for Engineering Notes (docs/notes/*.mdx). */
@@ -94,8 +55,6 @@ export type NoteFrontmatter = {
   draft?: boolean;
   /** Slugs of related evergreen articles in docs/ */
   relatedPosts?: string[];
-  /** Slugs of related Engineering Lab experiments in docs/lab/ */
-  relatedLab?: string[];
   /** Slugs of related Engineering Notes in docs/notes/ */
   relatedNotes?: string[];
   references?: { label: string; url: string }[];
@@ -115,11 +74,8 @@ export function toSummary({ content: _content, ...rest }: DocMeta): PostSummary 
 }
 
 const BLOG_DIR = path.join(process.cwd(), "docs");
-const NEWS_DIR = path.join(process.cwd(), "docs", "news");
-const LAB_DIR = path.join(process.cwd(), "docs", "lab");
 const NOTES_DIR = path.join(process.cwd(), "docs", "notes");
 const DEFAULT_AUTHORS = [{ name: "Mohsen Fallahnejad", url: "https://themohsen.me", avatar: "/mohsen-pic.png" }];
-const VALID_LAB_STATUSES = new Set<LabStatus>(["active", "completed", "archived"]);
 
 function calcReadingTime(content: string): number {
   const words = content
@@ -150,12 +106,10 @@ export function parseDoc(slug: string, src: string): DocMeta {
     cover: (data.cover as string | undefined) ?? undefined,
     coverAlt: (data.coverAlt as string | undefined) ?? undefined,
     featuredIn: (data.featuredIn as DocMeta["featuredIn"]) ?? undefined,
-    sources: (data.sources as DocMeta["sources"]) ?? undefined,
     repoUrl: (data.repoUrl as string | undefined) ?? undefined,
     demoUrl: (data.demoUrl as string | undefined) ?? undefined,
     references: (data.references as DocMeta["references"]) ?? undefined,
     relatedPosts: Array.isArray(data.relatedPosts) ? (data.relatedPosts as string[]) : undefined,
-    relatedLab: Array.isArray(data.relatedLab) ? (data.relatedLab as string[]) : undefined,
     relatedNotes: Array.isArray(data.relatedNotes) ? (data.relatedNotes as string[]) : undefined,
   };
 }
@@ -182,19 +136,13 @@ export function loadDocsFromDir(dir: string): DocMeta[] {
 }
 
 /** Slug lookup scoped to `docs/` so the server trace does not include the whole project. */
-function readContentFile(area: "posts" | "news" | "lab" | "notes", slug: string): string | null {
+function readContentFile(area: "posts" | "notes", slug: string): string | null {
   if (path.basename(slug) !== slug) {
     return null;
   }
   const file = ["md", "mdx"]
     .map((ext) => {
       const name = `${slug}.${ext}`;
-      if (area === "news") {
-        return path.join(process.cwd(), "docs", "news", name);
-      }
-      if (area === "lab") {
-        return path.join(process.cwd(), "docs", "lab", name);
-      }
       if (area === "notes") {
         return path.join(process.cwd(), "docs", "notes", name);
       }
@@ -237,104 +185,6 @@ export function loadMarkdownBySlug(slug: string): DocMeta | null {
   return doc.draft ? null : doc;
 }
 
-/** Read all news briefs in docs/news/ */
-export function loadNewsDocs(): DocMeta[] {
-  return loadDocsFromDir(NEWS_DIR);
-}
-
-/** Load a single news brief by its slug */
-export function loadNewsBySlug(slug: string): DocMeta | null {
-  const src = readContentFile("news", slug);
-  if (!src) {
-    return null;
-  }
-  const doc = parseDoc(slug, src);
-  return doc.draft ? null : doc;
-}
-
-export function parseLabDoc(slug: string, src: string): LabMeta {
-  const { data, content } = matter(src);
-  const rawStatus = data.status as LabStatus | undefined;
-  const status: LabStatus = rawStatus && VALID_LAB_STATUSES.has(rawStatus) ? rawStatus : "completed";
-  return {
-    slug,
-    title: data.title ?? slug,
-    seoTitle: (data.seoTitle as string | undefined) ?? undefined,
-    summary: data.summary ?? "",
-    category: (data.category as string | undefined) ?? undefined,
-    status,
-    level: (data.level as LabFrontmatter["level"]) ?? undefined,
-    publishedTime: data.publishedTime ?? "",
-    modifiedTime: data.modifiedTime ?? data.publishedTime ?? "",
-    publishOrder: (data.publishOrder as number | undefined) ?? undefined,
-    cover: (data.cover as string | undefined) ?? undefined,
-    coverAlt: (data.coverAlt as string | undefined) ?? undefined,
-    tags: (data.tags as string[] | undefined) ?? [],
-    authors: (data.authors as { name: string; url: string; avatar?: string }[] | undefined) ?? DEFAULT_AUTHORS,
-    draft: data.draft ?? false,
-    repoUrl: (data.repoUrl as string | undefined) ?? undefined,
-    demoUrl: (data.demoUrl as string | undefined) ?? undefined,
-    relatedPosts: Array.isArray(data.relatedPosts) ? (data.relatedPosts as string[]) : undefined,
-    relatedLab: Array.isArray(data.relatedLab) ? (data.relatedLab as string[]) : undefined,
-    relatedNotes: Array.isArray(data.relatedNotes) ? (data.relatedNotes as string[]) : undefined,
-    references: (data.references as LabFrontmatter["references"]) ?? undefined,
-    content,
-    readingTime: calcReadingTime(content),
-  };
-}
-
-export function loadLabDocsFromDir(dir: string, options?: { includeArchived?: boolean }): LabMeta[] {
-  if (!fs.existsSync(dir)) {
-    return [];
-  }
-  const includeArchived = options?.includeArchived ?? false;
-  const entries = fs.readdirSync(dir);
-  return entries
-    .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-    .map((file) => {
-      const slug = file.replace(/\.(md|mdx)$/, "");
-      const src = fs.readFileSync(path.join(dir, file), "utf8");
-      return parseLabDoc(slug, src);
-    })
-    .filter((p) => !p.draft && (includeArchived || p.status !== "archived"))
-    .sort(
-      (a, b) =>
-        new Date(b.publishedTime ?? "").getTime() - new Date(a.publishedTime ?? "").getTime() ||
-        (b.publishOrder ?? 0) - (a.publishOrder ?? 0) ||
-        a.slug.localeCompare(b.slug)
-    );
-}
-
-export function loadLabBySlugFromDir(dir: string, slug: string): LabMeta | null {
-  if (path.basename(slug) !== slug) {
-    return null;
-  }
-  const file = ["md", "mdx"]
-    .map((ext) => path.join(/*turbopackIgnore: true*/ dir, `${slug}.${ext}`))
-    .find((f) => fs.existsSync(f));
-  if (!file) {
-    return null;
-  }
-  const src = fs.readFileSync(file, "utf8");
-  const doc = parseLabDoc(slug, src);
-  return doc.draft ? null : doc;
-}
-
-/** Read published Engineering Lab experiments in docs/lab/ (excludes archived by default). */
-export function loadLabDocs(options?: { includeArchived?: boolean }): LabMeta[] {
-  return loadLabDocsFromDir(LAB_DIR, options);
-}
-
-/** Load a single Engineering Lab experiment by slug (archived entries remain accessible). */
-export function loadLabBySlug(slug: string): LabMeta | null {
-  const src = readContentFile("lab", slug);
-  if (!src) {
-    return null;
-  }
-  const doc = parseLabDoc(slug, src);
-  return doc.draft ? null : doc;
-}
-
 export function parseNoteDoc(slug: string, src: string): NoteMeta {
   const { data, content } = matter(src);
   return {
@@ -351,7 +201,6 @@ export function parseNoteDoc(slug: string, src: string): NoteMeta {
     authors: (data.authors as { name: string; url: string; avatar?: string }[] | undefined) ?? DEFAULT_AUTHORS,
     draft: data.draft ?? false,
     relatedPosts: Array.isArray(data.relatedPosts) ? (data.relatedPosts as string[]) : undefined,
-    relatedLab: Array.isArray(data.relatedLab) ? (data.relatedLab as string[]) : undefined,
     relatedNotes: Array.isArray(data.relatedNotes) ? (data.relatedNotes as string[]) : undefined,
     references: (data.references as NoteFrontmatter["references"]) ?? undefined,
     content,

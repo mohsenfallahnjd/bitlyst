@@ -14,9 +14,11 @@ When writing, rewriting or editing any post, follow **[WRITING_GUIDE.md](WRITING
 
 Book briefs (the **Book Bites** series, `series: "book-bites"`) follow **[BOOK_BRIEF_GUIDE.md](BOOK_BRIEF_GUIDE.md)** instead of the concept-post shape: hook → the book in one sentence → 3–5 big ideas → where it's weak → use it on Monday → interview quote → cheat sheet → should you read it. Paraphrase, at most two short verified quotes, no book cover art.
 
+**Behind the Scenes** posts (`series: "behind-the-scenes"`) skip the "Say it in an interview" quote and the cheat sheet / TL;DR. Prioritize clarity with smooth, everyday language (avoid overly academic phrasing), and use rich visuals (illustrations or interactive playgrounds, not generic step-by-step `<FlowDiagram>` boxes) to show what actually happens under the hood.
+
 Deep-dive panel in MDX: `<DeepDive>` wraps the optional advanced section at the end of a post and renders its own "Going deeper" h2.
 
-Diagrams in MDX: `<FlowDiagram>` (ordered steps that can fork into outcomes; supports `title`, `notes`, `caption`) and `<ParallelFlow>` (waterfall timeline of sequential vs concurrent work). Usage is documented at the top of each component in `components/`.
+Diagrams & visuals in MDX: prefer illustrations or interactive playgrounds (registered in `mdx-components.tsx` and stripped in `lib/llmsTxt.ts`) over generic step-by-step `<FlowDiagram>` boxes whenever a visual should actually show *how* something works. `<FlowDiagram>` and `<ParallelFlow>` remain available when a timeline or fork genuinely beats prose.
 
 When a newsletter or site features a post, add it to the post's `featuredIn` frontmatter (list of `{ name, url }`). It shows as a badge on the post and in the "Featured in" list on `/about`.
 

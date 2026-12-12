@@ -11,7 +11,7 @@ import { shortDate } from "@/components/PostCard";
 import RelatedContent from "@/components/RelatedContent";
 import ShareButton from "@/components/ShareButton";
 import { tagSlug } from "@/lib/format";
-import { loadLabDocs, loadMarkdownDocs, loadNoteBySlug, loadNoteDocs } from "@/lib/mdSource";
+import { loadMarkdownDocs, loadNoteBySlug, loadNoteDocs } from "@/lib/mdSource";
 import rehypeImageSize from "@/lib/rehypeImageSize";
 import { resolveRelationships } from "@/lib/relationships";
 import { useMDXComponents } from "@/mdx-components";
@@ -85,7 +85,7 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
   const topics = [...new Map((note.tags ?? []).map((t) => [tagSlug(t), t])).entries()];
   const relationships = resolveRelationships(
     { kind: "note", slug: note.slug },
-    { posts: loadMarkdownDocs(), lab: loadLabDocs(), notes: allNotes }
+    { posts: loadMarkdownDocs(), notes: allNotes }
   );
 
   return (

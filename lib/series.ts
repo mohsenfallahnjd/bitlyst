@@ -84,6 +84,19 @@ export const SERIES: Record<string, Series> = {
     relatedSeries: ["under-the-benchmark", "book-bites"],
     upcoming: ["Deploy is not release", "One trip to the shop with a list"],
   },
+  "behind-the-scenes": {
+    name: "Behind the Scenes",
+    description:
+      "How the tools you use every day actually work under the hood — bundlers, runtimes, package managers, and frameworks.",
+    mascot: {
+      sprite: "lens",
+      name: "Lens",
+      bio: "Opens the black box just to see which gear actually turns.",
+    },
+    difficulty: "intermediate",
+    relatedSeries: ["under-the-benchmark", "nextjs-field-notes", "engineering"],
+    upcoming: ["How Turbopack chunks your code", "Behind the scenes of bun install"],
+  },
 };
 
 export type SeriesWithParts = Series & { slug: string; parts: DocMeta[] };

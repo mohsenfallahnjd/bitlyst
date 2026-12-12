@@ -2,13 +2,11 @@ import Link from "next/link";
 import type { ContentKind, ResolvedRelationships } from "@/lib/relationships";
 
 const KIND_LABEL: Record<ContentKind, string> = {
-  lab: "Lab",
   note: "Note",
   post: "Article",
 };
 
 const KIND_STYLE: Record<ContentKind, string> = {
-  lab: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
   note: "bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300",
   post: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
 };
@@ -19,7 +17,7 @@ interface Props {
 }
 
 export default function RelatedContent({ relationships, compact = false }: Props) {
-  const items = [...relationships.lab, ...relationships.notes, ...relationships.posts];
+  const items = [...relationships.notes, ...relationships.posts];
   if (items.length === 0) {
     return null;
   }

@@ -1,0 +1,114 @@
+---
+title: "Next.js route.go: Why Go Routes Are Faster"
+summary: "Next.js 16.5 lets you write Go right inside app/. Here is why Next.js chose Go, what happens behind the scenes, and where the 5x CPU drop comes from."
+publishedTime: "2026-12-12"
+level: "intermediate"
+series: "behind-the-scenes"
+seriesOrder: 1
+cover: "/assets/nextjs-go-routes-cover.jpg"
+coverAlt: "AI-generated illustration. A single-file queue next to a glowing multi-lane express tunnel inside the same building."
+tags: ["nextjs", "go", "performance", "behind-the-scenes", "turbopack"]
+---
+
+In Next.js 16.5, you can drop a `route.go` file right next to `route.ts` inside `app/`. Same folder, same HTTP methods, same deploy. Yet in Next.js's own benchmark across 200 requests, active CPU time dropped from **23.4 seconds to 4.5 seconds** — 81% less CPU for the exact same route.
+
+So why did a JavaScript framework start compiling Go? And what actually changed under the hood to make it that much faster?
+
+## The mental model
+
+> Think of your Next.js app as a building with one checkout counter. Normally, every request lines up at the **Node.js counter** — one clerk working one register, translating JavaScript as they go. `route.go` opens a **compiled, multi-clerk express lane** inside the same building, and the new Go `next start` server sends Go traffic straight through it without ever touching Node's line.
+
+Same building, same front door, completely different engine behind the counter.
+
+## Why Next.js chose Go (and why now)
+
+For ten years, Next.js stuck to one rule: one language, one runtime. Even if a webhook receiver or data pipeline would run faster in a compiled language, adding one meant spinning up a second service, a second build pipeline, and asking every teammate to switch languages.
+
+Two things shifted that trade-off:
+
+- **Coding agents lowered the language tax.** Vercel reported that agent-driven deployments jumped from 3% to 60% in 2026. When an agent can write and test idiomatic Go beside your TypeScript, the hard part is no longer the syntax — it's the extra infrastructure.
+- **Go fits Next.js's exact constraints.** It compiles fast enough for `next dev` hot reloads, ships a battle-tested `net/http` standard library (no extra web framework), and compiles into a single self-contained binary with zero runtime dependencies in production.
+
+Here is all it takes to write a Go route handler:
+
+```go
+// app/api/hello/route.go
+package route
+
+import "net/http"
+
+func GET(w http.ResponseWriter, r *http.Request) {
+  w.Write([]byte("Hello from Go!"))
+}
+```
+
+## What happens behind the scenes
+
+The speed jump doesn't come from one magic trick. It comes from **three bottlenecks disappearing at once**.
+
+### 1. Ready-to-run machine code from the first request
+
+When `route.ts` runs, Node's engine (V8) has to read your JavaScript, warm up its compiler while the app is running, and manage extra memory wrappers around values ([more on how V8 tiers work](/p/v8-compiler-tiers)).
+
+With `route.go`, that translation happens **before your app ever starts**. When you run `next build`, Next.js compiles all your `route.go` files into one standalone binary. When a request arrives, the CPU runs raw machine instructions straight away. On pure CPU work, that alone makes a single request roughly 1.5–2× faster and cuts active CPU time by up to 81%.
+
+### 2. Every CPU core, one process
+
+A single Node.js process runs your JavaScript route code on **one CPU core** (the event loop). If 50 CPU-heavy requests hit at once, they wait in line behind that one clerk.
+
+Go's runtime splits work into lightweight tasks called **goroutines** and spreads them across **every core on the machine** inside a single process. In independent benchmarks on a 10-core M2 Pro, a 2× per-core lead on prime counting turned into **10.6× higher throughput** at 50 concurrent requests — simply because Go used all 10 cores while Node used 1.
+
+![AI-generated illustration. One clerk handling a single queue versus four clerks clearing express lanes in parallel.](/assets/nextjs-go-routes-lanes.jpg)
+
+### 3. Removing Node.js from the front door
+
+Even if your handler is written in Go, putting Node.js in front of it still leaves Node in the middle: every request has to be parsed by Node, passed to Go, and passed back.
+
+That's why Next.js 16.5 also began rewriting `next start` in Go (`--experimental-new-server`). The Go front server owns the public port, checks the route table, and hands `route.go` traffic straight to Go — while forwarding React pages and `route.ts` to Node.js.
+
+Skipping that Node.js hop raised `route.go` throughput from **5,956 to 25,818 req/s (4.3×)**, cut tail latency (the slowest 1% of requests) by **59%**, and dropped CPU per request by **37%**.
+
+## Try it yourself
+
+Switch between **CPU-heavy** and **DB / API I/O**, bump the concurrent requests up, and toggle the front server to see *when* Go pulls ahead and when both runtimes tie:
+
+<GoRoutePlayground />
+
+## When it actually helps
+
+Be honest about what your route actually spends time on:
+
+- **Use `route.go` when** the route is CPU-heavy or high-throughput — parsing big payloads, crunching reports, verifying webhooks, or streaming proxies on your critical path.
+- **Keep `route.ts` when** the route mostly `await`s a database query or third-party API. Go cannot make Postgres answer faster; waiting on the network will drown out the runtime difference.
+- **Know the current limits:** `route.go` is experimental in Next.js 16.5, requires Turbopack and Go 1.24+ at build time (not at runtime), and is always dynamic — no ISR or static export.
+
+<DeepDive>
+
+### How `next dev` and `next build` compile `route.go`
+
+In `next dev`, Turbopack tracks `route.go`, sibling `.go` files, local packages, `go.mod`, and `go:embed` assets. When you edit one route, only that route recompiles, and unchanged routes reuse cached executables from Turbopack's filesystem cache and Go's build cache.
+
+In `next build`, Next.js compiles every `route.go` directory into **one shared Go executable** (with CGO disabled for the build host's OS and architecture). `next start` and `output: 'standalone'` run that binary directly — production servers don't need Go installed at all. To prevent clients from spoofing which compiled handler runs, `next start` strips any client-sent `x-matched-path` header and sets the exact matched route path before authenticating the request to the Go worker.
+
+### Separating per-core speed from multi-core concurrency
+
+Independent benchmarks on an Apple M2 Pro (10 cores, Next.js `16.5.0-canary.40`, Go 1.27, Node 24) tested three routes: counting primes to 1,000,000 (`Primes`), aggregating 20,000 orders + cosine similarity (`Report`), and returning a tiny JSON object (`Hello`).
+
+| Route | Concurrency | `route.ts` req/s | `route.go` req/s | `route.ts` p99 | `route.go` p99 |
+| --- | --- | --- | --- | --- | --- |
+| Primes | 1 | 8.4 | 17.4 | 229 ms | 141 ms |
+| Primes | 50 | 8.5 | 89.9 | 9.66 s | 1.18 s |
+| Report | 1 | 10.8 | 16.1 | 215 ms | 186 ms |
+| Report | 50 | 10.8 | 70.9 | 5.05 s | 2.11 s |
+| Hello | 50 | 5,448 | 8,985 | 36.5 ms | 21.3 ms |
+
+Pinning Go to one core (`GOMAXPROCS=1`) dropped `Primes` at 50 concurrency from 89.9 to **17.6 req/s** — proving that **~2× came from compiled code and the rest came from using all 10 cores**. Running 10 separate `next start` Node processes closed part of the gap (44 req/s on Primes), but used **1,170 MB** of RAM versus **12 MB** for Go on 1 core (and **2,382 MB** vs **595 MB** on the Report workload).
+
+One honest trade-off: under heavy concurrency, a single Go process can use *more* memory than a single Node process (595 MB vs 227 MB on `Report` at 50 concurrency) because Go actually runs all 50 requests in parallel while Node queues them one at a time.
+
+### Further reading
+
+- [Native Languages in Next.js](https://nextjs.org/blog/native-languages-in-nextjs) — official Next.js 16.5 announcement and benchmarks.
+- [`route.go` API reference](https://nextjs.org/docs/app/api-reference/file-conventions/route-go) — setup, `proxy.go`, standalone deployment, and current limitations.
+
+</DeepDive>
