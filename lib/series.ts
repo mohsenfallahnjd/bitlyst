@@ -95,7 +95,7 @@ export const SERIES: Record<string, Series> = {
     },
     difficulty: "intermediate",
     relatedSeries: ["under-the-benchmark", "nextjs-field-notes", "engineering"],
-    upcoming: ["How Turbopack chunks your code", "Behind the scenes of bun install"],
+    upcoming: ["How Turbopack chunks your code"],
   },
 };
 

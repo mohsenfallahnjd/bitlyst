@@ -1,4 +1,5 @@
 import type { MDXComponents } from "mdx/types";
+import BunInstallPlayground from "@/components/BunInstallPlayground";
 import CodeBlock from "@/components/CodeBlock";
 import DeepDive from "@/components/DeepDive";
 import FadeImage from "@/components/FadeImage";
@@ -87,6 +88,7 @@ const components: MDXComponents = {
       </span>
     );
   },
+  BunInstallPlayground,
   DeepDive,
   FlowDiagram,
   GoRoutePlayground,

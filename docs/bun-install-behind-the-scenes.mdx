@@ -1,0 +1,82 @@
+---
+title: "Behind the Scenes of bun install: Why It Finishes in Milliseconds"
+seoTitle: "How bun install Works Behind the Scenes (clonefile, Hardlinks & Global Cache)"
+summary: "Running bun install often finishes before you can switch tabs. Here is what actually happens on your disk and CPU — and why copying files was the real bottleneck all along."
+publishedTime: "2026-12-14"
+level: "intermediate"
+series: "behind-the-scenes"
+seriesOrder: 2
+cover: "/assets/bun-install-cover.jpg"
+coverAlt: "AI-generated illustration. Copying stacks of files one by one on a belt versus pointing straight to a shared shelf."
+tags: ["bun", "javascript", "performance", "behind-the-scenes", "package-managers"]
+---
+
+The first time you run `bun install` on a project that used to take 15 seconds with `npm`, it feels like something broke. The prompt comes back in under half a second, and yet `node_modules` is completely full.
+
+It didn't skip anything. It just stopped doing the slowest part of installing packages: **copying thousands of files one byte at a time**.
+
+## The mental model
+
+> Imagine you run a print shop and a customer asks for 3,000 pages you already printed yesterday. `npm` walks over to the photocopier and **photocopies all 3,000 pages** into a brand-new stack. `bun install` hands the customer a **label pointing to the stack already on the shelf** — and only makes a fresh copy of a page if someone actually edits it.
+
+Same pages on the desk. Almost zero work to put them there.
+
+## What happens behind the scenes
+
+Installing packages has three jobs: **figure out which versions you need**, **get the files onto your machine**, and **put them inside `node_modules`**. Bun speeds up all three, but the biggest win is the last one.
+
+### 1. One global shelf, zero duplicate copies
+
+Every package Bun downloads goes into one global cache folder on your machine (`~/.bun/install/cache`). Once a version of `react` or `typescript` is on that shelf, Bun never wants to copy its bytes again.
+
+When you run `bun install` in a new project, Bun asks your operating system to **link** the files from that global cache straight into your project's `node_modules`:
+
+- **On macOS (APFS):** Bun calls `clonefile`. The operating system creates an instant copy-on-write clone of the folder. It looks and behaves like a real copy, takes almost zero extra disk space, and finishes in a single OS call.
+- **On Linux:** Bun uses **hardlinks** (`link`), pointing your `node_modules` entries to the exact same underlying file on disk.
+
+Traditional package managers open a source file, read its bytes into memory, create a destination file, write the bytes back out, and close both — thousands of times in a row. Skipping that loop is why a warm `bun install` feels instant.
+
+### 2. A native binary doing work in parallel
+
+`npm` is written in JavaScript running on Node.js. Before it even touches your `package.json`, Node has to start up, load hundreds of JS modules, and parse a huge `package-lock.json` into JavaScript objects.
+
+Bun is a single compiled binary written in Zig. It starts in a few milliseconds, reads its lockfile into flat, compact arrays in memory (very little garbage collection), and spreads downloading, gzip decompression, and tarball extraction across multiple CPU threads at the same time.
+
+### 3. Fewer trips to the operating system
+
+Every time a program asks the operating system to create a folder, check if a file exists, or write permissions, it pays a small tax (a system call). Multiply a tiny tax by 20,000 files in `node_modules` and you get seconds of waiting.
+
+Bun aggressively batches and avoids redundant checks — for example, tracking which directories it already created in memory instead of asking the filesystem *"does this folder exist?"* over and over again.
+
+## Try it yourself
+
+Switch between a **warm cache** (packages already on your machine) and a **cold cache** (a brand-new CI runner), then change the project size to see where the time actually goes:
+
+<BunInstallPlayground />
+
+## When it actually feels magical (and when it doesn't)
+
+- **Warm cache (switching branches, fresh worktrees, local dev):** This is where Bun shines most — often 10× to 25× faster than `npm`, because almost everything is just linking from the global cache.
+- **Cold cache (brand-new CI container with no cache):** Both `npm` and `bun` still have to wait on the internet to download tarballs. Bun is still faster thanks to parallel extraction and linking, but the gap shrinks because the network becomes the bottleneck.
+- **Lifecycle `postinstall` scripts:** If a package compiles native C++ code or downloads a browser binary (like Playwright) in its `postinstall` script, that script takes the same time no matter which package manager triggered it.
+
+<DeepDive>
+
+### `bun.lock` vs. the old `bun.lockb`
+
+Early versions of Bun used a binary lockfile (`bun.lockb`) so it could load the entire dependency graph into memory with almost zero parsing overhead. The trade-off was painful in pull requests: Git couldn't diff a binary file cleanly.
+
+Starting in Bun 1.2, Bun switched to a human-readable text lockfile (**`bun.lock`** in JSONC format) while keeping its fast in-memory layout. You get readable Git diffs *and* near-instant lockfile loading.
+
+### Why `clonefile` on macOS is safer than hardlinks
+
+With a hardlink (Linux), two projects point to the exact same bytes on disk. If a rogue script mutates a file inside `node_modules`, it could theoretically alter the cached copy too (which is why Bun and pnpm guard against it).
+
+With macOS's `clonefile` (copy-on-write on APFS), both folders share the same disk blocks *only while they stay identical*. The moment anything edits a cloned file, macOS transparently writes just the changed block to a new location — giving you the speed of a link with the isolation of a real copy.
+
+### Further reading
+
+- [Behind the scenes of `bun install`](https://bun.com/blog/behind-the-scenes-of-bun-install) — Bun's engineering deep dive on syscalls, `clonefile`, and lockfile layout.
+- [Bun Package Manager docs](https://bun.sh/docs/cli/install) — global cache location, `bun.lock`, and CI caching flags.
+
+</DeepDive>

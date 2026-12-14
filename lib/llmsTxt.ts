@@ -90,6 +90,7 @@ export function buildLlmsTxt(): string {
 function stripMdxForAgents(content: string): string {
   return content
     .replace(/<DeepDive>[\s\S]*?<\/DeepDive>/g, "")
+    .replace(/<BunInstallPlayground[\s\S]*?\/>/g, "")
     .replace(/<FlowDiagram[\s\S]*?\/>/g, "")
     .replace(/<GoRoutePlayground[\s\S]*?\/>/g, "")
     .replace(/<ParallelFlow[\s\S]*?\/>/g, "")
