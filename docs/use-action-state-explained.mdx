@@ -1,0 +1,105 @@
+---
+title: "useActionState: Keep the Form's Last Reply"
+summary: "useActionState stores a Server Action's last reply and a pending flag. Use it when the form must show an error, success, or a disabled button."
+publishedTime: "2026-12-16"
+level: "intermediate"
+series: "nextjs-field-notes"
+seriesOrder: 6
+cover: "/assets/use-action-state-cover.jpg"
+coverAlt: "AI-generated illustration. The form goes to the server. The reply slip stays on the counter."
+tags: ["react", "nextjs", "useActionState", "server-actions", "forms"]
+---
+
+Picture a signup form. The email is already taken. Your Server Action returns `{ message: "That email is taken" }`. The database is fine. The page looks the same as before the click, because nothing on the client kept that return value.
+
+## The mental model
+
+**`useActionState` is the reply slip on the form.**
+
+You hand the form to the server. The hook keeps the last reply on the counter, and a light that stays on until that reply comes back. One call gives you three things: the last result, a function that sends the form, and `pending`.
+
+![The envelope is the last reply, the button sends the form, and the lamp is pending. AI-generated illustration.](/assets/use-action-state-counter.jpg)
+
+## How it works
+
+```tsx
+const [state, formAction, pending] = useActionState(createUser, { message: "" });
+```
+
+`createUser` is a Server Action. Once you pass it to this hook, its first argument is the previous reply, and the second is the form data:
+
+```ts
+"use server";
+
+export async function createUser(
+  prev: { message: string },
+  formData: FormData,
+) {
+  const email = String(formData.get("email") ?? "");
+  if (!email.includes("@")) {
+    return { message: "Enter a valid email" }; // this object becomes state
+  }
+  return { message: "Account created" };
+}
+```
+
+Put `formAction` on the form. React runs the action as a transition, the same lane as [`useTransition`](/p/useTransition-explained): the page stays usable, `pending` is `true` until the action finishes, and whatever you `return` becomes the next `state`.
+
+```tsx
+<form action={formAction}>
+  <input name="email" type="email" required />
+  <p aria-live="polite">{state.message}</p>
+  <button disabled={pending}>{pending ? "Saving…" : "Sign up"}</button>
+</form>
+```
+
+Skip the previous-state argument and `formData` is actually the last reply. Then `formData.get` throws, because a plain object has no `get`. The extra argument is the price of getting the reply back.
+
+A form whose only job is to save a row and refresh the page can point `action` at the Server Action directly. Next.js still runs it. The component never sees the return value. This hook is for the moment the UI has to show that value.
+
+A button nested inside the form can read `pending` on its own with [`useFormStatus`](https://react.dev/reference/react-dom/hooks/useFormStatus). That hook sees the busy light and skips the reply. The component that renders the message is the one that calls `useActionState`.
+
+## In practice
+
+This shows up anywhere a failed save is a sentence on the page: signup, comments, settings, "that email is taken". If the list above the form is the only thing that should change, skip the hook and let the action refresh the data.
+
+The hook does not make the action safe to run twice. A double click can still send two requests. Make the server treat a repeat as the same save, the same idea as [a Server Action that ran twice on localhost](/p/nextjs-server-action-runs-twice-dev). That twice-in-dev bug comes from `useEffect`, not from a form.
+
+## Say it in an interview
+
+> `useActionState` connects a Client Component to what a Server Action returns. You get the last state, a function to pass to the form, and a `pending` flag. The action receives the previous state first, then the payload, which is `FormData` for a form. Use it when the UI must show an error, a success line, or a disabled submit. A plain form action is enough when success only means the page data refreshes.
+
+## Cheat sheet
+
+| You need | Use |
+|---|---|
+| Last reply on the form | `useActionState` → `state` |
+| Disable the submit in that same component | the `pending` it returns |
+| A nested button that only needs "busy" | `useFormStatus` |
+| Save and refresh, no message | `<form action={serverAction}>` |
+| Action's first argument | previous `state`, then `FormData` |
+
+<DeepDive>
+
+### It replaced `useFormState`
+
+React 19 moved this hook from `react-dom` to `react` and renamed it. `useFormState` still exists and is deprecated. `useActionState` adds `pending`, so you no longer need a separate `useFormStatus` in the same component just to disable the button. The [Next.js 15 upgrade notes](https://nextjs.org/docs/app/guides/upgrading/version-15) call this out.
+
+### It works outside a form
+
+The second type argument is the payload. For `<form action={formAction}>`, React passes `FormData`. From a click handler, call the dispatch inside `startTransition` and pass whatever payload you declared:
+
+```tsx
+const [state, run, pending] = useActionState(createPost, null);
+<button onClick={() => startTransition(() => run())}>Create</button>
+```
+
+### Resetting fields and closing a dialog
+
+Return a new `key` from the action and put it on a wrapper around the inputs. When the key changes, React remounts them and they clear. If you also `setState` after an `await` inside that action, wrap it in `startTransition`. Updates after the await are outside the transition otherwise, so a dialog can close a frame before the new data shows up. The Next.js guide on [interactive apps](https://nextjs.org/docs/app/guides/interactive-apps) walks through that case.
+
+### The optional third argument
+
+`useActionState(action, initialState, permalink)` takes a page URL. If the form is submitted before the JavaScript bundle loads, React can navigate to that URL and carry the action state with the navigation. You rarely set it by hand in the App Router. The [React reference](https://react.dev/reference/react/useActionState) describes when it matters.
+
+</DeepDive>
