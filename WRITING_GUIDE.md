@@ -55,6 +55,10 @@ The model posts are the early ones: [Docker in 2 minutes](docs/docker-in-2-minut
 
 ## 3. Voice rules
 
+Write like a helpful teammate with a sense of humor. Picture the reader on a phone, halfway through a problem. Start with a moment they recognize, use headings that answer their next question, and give them something they can try. Read it aloud: would you say it that way over lunch?
+
+Let the funny part come from the situation. A button that says "Almost there" for the entire lunch break beats a paragraph about poor loading UX. Joke about the awkward moment, never the person stuck in it. Skip the joke when the reader needs a straight answer.
+
 1. **First person only for things that really happened.** Made-up scenarios use "picture…" and "you". Never invent people, quotes or events.
 2. **Short paragraphs.** 1–3 sentences.
 3. **Explain like a colleague.** Use "you". No "one must", "it is important to note", "simply", "just", "obviously".

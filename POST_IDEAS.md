@@ -98,6 +98,8 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 ## Published
 
+- [x] **Life in the AI Age: Who Said Friday?** (article) → `life-in-the-ai-age`
+
 - [x] **useActionState: Keep the Form's Last Reply** (Next.js Field Notes #6) → `use-action-state-explained`
 - [x] **Behind the Scenes of bun install: Why It Finishes in Milliseconds** (Behind the Scenes #2) → `bun-install-behind-the-scenes`
 - [x] **Next.js route.go: Why Go Routes Are Faster** (Behind the Scenes #1) → `nextjs-go-routes-behind-the-scenes`
