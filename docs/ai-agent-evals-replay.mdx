@@ -1,0 +1,110 @@
+---
+title: "Building a Bug-Fixing Agent, Part 1: The Investigation"
+summary: "I gave an AI agent two bugs I already understood. Watching it investigate them changed how I test its answers and what I let it do next."
+publishedTime: "2026-12-18"
+level: "intermediate"
+cover: "/assets/ai-agent-evals-cover.jpg"
+coverAlt: "AI-generated illustration. The agent found the bug. I wanted to know how it got there."
+tags: ["ai", "agents", "evals", "typescript", "ai-sdk"]
+---
+
+I started this project with a rule: the agent wasn't allowed to fix either bug.
+
+Eventually, I want to give it a ticket from my development team and get back a small patch, a regression test, and enough evidence to review the change. But if I handed it a repository on day one and it came back with a working fix, how much would I have learned about building an agent?
+
+So I built a little lab. This first part of the series covers the journey from a bug report to the point where I'd let the agent **propose a plan**. Both bugs are still there.
+
+## Four tickets, four emergencies
+
+I started with the part of the job that happens before anyone opens an editor. Is this a bug? How serious is it? Is there enough information to investigate?
+
+I wrote four sample tickets: a checkout crash, a slow project list, a missing CSV export button, and this one:
+
+> Hey, the dashboard doesn't work for me today. Please fix ASAP.
+
+I used the Vercel AI SDK to ask a model for a structured reply and Zod to check the fields. I saved each attempt in Postgres through Prisma and built a small Next.js page to inspect the prompt, answer, timing, and tokens.
+
+On the first run, **all four tickets came back as `p1`**. The model wanted more information about the dashboard, yet it had already decided the impact was severe.
+
+I rewrote the prompt. This time only one ticket got `p1`, but the slow endpoint went from `performance` to a generic `bug`. Then I changed the schema to let the model say `unknown`. That's when the checkout report gave me this combination:
+
+```json
+{
+  "severity": "p1",
+  "workaroundStatus": "unknown",
+  "readyForInvestigation": true
+}
+```
+
+Under my rules, `p1` required knowing there was no workaround. I moved that decision into TypeScript. We could start investigating while leaving severity open.
+
+I ran the ticket again to see whether my new rule worked. The severity stayed `p1`.
+
+This time the model had changed `workaroundStatus` to `unavailable`. Its explanation? The reporter hadn't mentioned a workaround.
+
+I'd changed the rule **and** given it different input. That's why I built the first replay button. I could take yesterday's exact model output and run today's TypeScript against it without asking the model again.
+
+## I tried the tools myself first
+
+I put two bugs in a small TypeScript project. One made 502 simulated database queries for 501 projects. The other crashed checkout when a promo code made an order free.
+
+Here's the checkout calculation:
+
+```ts
+const discount = promoCode === "FREE100" ? subtotal : 0;
+const balance = subtotal - discount;
+const charge = balance > 0 ? { amount: balance } : undefined;
+return charge!.amount;
+```
+
+Apply `FREE100` to a $49.99 cart. The discount is also $49.99. The balance is zero, so there's no `charge`. TypeScript's `!` tells the compiler to trust me. At runtime, JavaScript still tries to read `amount` from `undefined`.
+
+I wrote three read-only functions and tried them from the terminal with Bun. I listed the files, searched for `calculateInvoiceTotal`, then read the pricing function and its caller. Once I knew what each function returned, I gave the model the same choices.
+
+At first I allowed one request. The model picked the right file and got back an empty array. End of investigation.
+
+## What happened when I let it look again
+
+The stack trace I'd put in the ticket pointed to line 42. My sandbox file was **six lines long**. I kept the mismatch, added the file length to the tool's reply, and connected the tools to a loop. Now the model could see the result and choose what to do next.
+
+On the next run it started at line 40. Still empty. Then it listed the files and read both the pricing function and the checkout route from line 1. I hadn't programmed that sequence.
+
+![An empty read still told the agent something useful: the file ended before the requested line. AI-generated illustration.](/assets/ai-agent-evals-read.jpg)
+
+The slow endpoint used up all six turns I allowed. The first three searches, `GET /api/projects`, `member counts`, and `v2.14.0`, found nothing. My search function matched literal text. The code said `memberCounts`.
+
+Eventually the agent found the route and the store. The route fetched all projects once, then asked for member counts inside a loop, one project at a time. That explained the 502 queries I'd counted. The store was simulated, though. I could verify the query count, not the 4.5 seconds in the ticket.
+
+## How a bad citation passed
+
+By then I'd extended the inspector so I could open each turn, see which tools ran together, and read exactly what came back. I added a separate model call to turn those observations and the investigator's notes into a report for the future planner.
+
+One checkout report came back with `canPlan: true`. Here's what it gave me as evidence:
+
+```ts
+return charge!.amount; // Potentially unsafe usage of the non-null assertion!
+```
+
+I opened the saved tool reply. The line ended at the semicolon. Looking back one step, I could see the comment in the investigator's explanation. By the time it reached the report, that explanation looked like part of the source.
+
+My validator had checked whether the agent read those lines. It had. I'd never checked whether the quoted text was there.
+
+## This time I kept the input fixed
+
+I turned the problems I'd noticed into automated checks, often called **evals**. Four passed: the report identified a cause, named the right function, cited observed lines, and covered the code responsible.
+
+Two failed. The root cause repeated the exception without explaining how a zero balance led to an undefined charge. And the report included comments absent from the source.
+
+I changed the reporting prompt to explain the chain of events and write interpretations in plain language. Then I replayed only that last model call, using the same model, ticket, investigation notes, and saved source lines.
+
+**The replay passed 6 of 6 checks, up from 4 of 6.** The reporting call used 1,439 tokens instead of 1,225.
+
+Those last two checks use text patterns. A good explanation could miss the expected words. A bad one could include them. One replay gave me a reason to test the prompt on the second bug before making it the default.
+
+## Where I stopped
+
+I left the original prompt as the default. I still want to see whether the improvement holds up on repeated runs and on the slow endpoint. And I'd rather have TypeScript copy the source lines into the report and give the model a separate space to explain them.
+
+There's a question waiting for Part 2. The investigator suggested changing both the pricing function and the checkout route. But the $49.99 subtotal was valid. So was the promo code. A free order was exactly what the customer was supposed to get.
+
+If the agent understands that, can it explain **why the checkout route should stay untouched** before I let it change anything?
