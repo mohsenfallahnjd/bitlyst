@@ -1,0 +1,39 @@
+---
+title: "Bun 1.5 Adds a Native Compiler and Type Checker"
+summary: "Bun 1.5 compiles JavaScript and TypeScript ahead of time, adds built-in linting and formatting, and changes defaults for servers and builds."
+publishedTime: "2026-12-19"
+level: "intermediate"
+cover: "/assets/bun-1-5-cover.jpg"
+coverAlt: "AI-generated illustration. Bun turns source code into a native executable at build time."
+tags: ["bun", "typescript", "javascript", "performance", "tooling"]
+---
+
+The Bun team [released Bun 1.5](https://bun.com/blog/bun-v1.5) on December 18, bringing ahead-of-time compilation to JavaScript and TypeScript. The release also includes a type checker, linter and formatter, all available with a standard Bun installation.
+
+The new compiler is already running in production. According to the Bun team, compiling Claude Code ahead of time cut both CPU and memory use by 40%.
+
+## What changed for native executables
+
+Bun could already package an application and its runtime into a single executable with `bun build --compile`. The new `bun compile` command goes a step further. It translates application code and its npm dependencies into machine instructions during the build, leaving less work for the runtime at launch.
+
+That makes startup time particularly relevant for command-line tools that launch a fresh process for every invocation. In a separate benchmark, the Bun team reported that a compiled Express server started 3.5 times as fast as the same server running on Bun’s just-in-time compiler. That figure measures startup speed. It says little about how many requests the server can handle once it’s running.
+
+The executable still includes the Bun runtime. In a local test on an Apple silicon Mac, Bun 1.5.0 produced a **53.4 MB executable** from a two-line TypeScript program that read a name from the command line and printed a greeting.
+
+![Bun 1.5.0 reported 53.4 MB for the default build and 20.0 MB with trimming on macOS arm64.](/assets/bun-1-5-size.jpg)
+
+Compiling the same program with `bun compile --trim` brought it down to **20 MB**. The flag strips out runtime APIs the compiler determines the program won’t use. If the application later calls a removed API, Bun throws `ERR_FEATURE_REMOVED`.
+
+## More development tools ship with Bun
+
+The release expands [Bun’s role in the JavaScript toolchain](/p/bun-vs-npm-yarn-vite-webpack). Developers can now run `bun check` to catch type errors, `bun lint` to flag potential bugs and `bun fmt` to format source files without installing separate tools for those tasks.
+
+The test runner can also run test files written for Vitest, and `Bun.serve()` gains HTTP/2 support.
+
+## Breaking changes for existing projects
+
+Two changes could show up on the first local build or test run after an upgrade. Both `Bun.serve()` and `bun build` now default to production mode. Projects that rely on development behavior need to enable it explicitly.
+
+The test runner also requires `await` on asynchronous assertions. A test that previously called `expect(loadName()).resolves.toBe("Ada")` now needs to await that expression.
+
+The Bun team lists the remaining [breaking changes in the release notes](https://bun.com/blog/bun-v1.5#breaking-changes).
