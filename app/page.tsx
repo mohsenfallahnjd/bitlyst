@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import ContinueReading from "@/components/ContinueReading";
 import CoverArt from "@/components/CoverArt";
 import NewsletterForm from "@/components/NewsletterForm";
 import PixelSprite from "@/components/PixelSprite";
 import PostCard, { PostStatsLine, shortDate } from "@/components/PostCard";
 import PostTransition from "@/components/PostTransition";
-import { TotalReads } from "@/components/StatCounts";
-import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_WIDTH } from "@/lib/cover";
+import SurpriseMe from "@/components/SurpriseMe";
+import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_SIZES, HERO_COVER_WIDTH } from "@/lib/cover";
 import { loadMarkdownDocs, loadNoteDocs, toSummary } from "@/lib/mdSource";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics } from "@/lib/tags";
@@ -16,19 +17,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Featured cover: 1200×630 on mobile; on sm+ it fills the left column (cropped) beside the text.
 const FEATURED_COVER =
-  "aspect-[1200/630] w-full object-cover sm:absolute sm:inset-0 sm:h-full sm:aspect-auto transition-transform duration-500 ease-out group-hover:scale-[1.02]";
+  "aspect-[1200/630] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]";
 
 function SectionTitle({ children, href, more }: { children: React.ReactNode; href?: string; more?: string }) {
   return (
     <div className="flex items-baseline justify-between mb-1">
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">{children}</h2>
+      <h2 className="text-xl font-bold tracking-tight">{children}</h2>
       {href && (
-        <Link
-          href={href}
-          className="text-xs text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-        >
+        <Link href={href} className="text-sm font-medium text-[var(--accent)] hover:underline underline-offset-4">
           {more ?? "View all"} →
         </Link>
       )}
@@ -46,33 +43,15 @@ export default async function HomePage() {
   const series = getAllSeries(all).filter((s) => s.parts.length > 0);
 
   return (
-    <div className="space-y-14">
-      {/* Hero */}
-      <section className="space-y-3 pt-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-400">
-          Independent Engineering Publication
-        </p>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight text-gray-900 dark:text-gray-50">
-          Engineering beyond the surface.
-        </h1>
-        <p className="text-gray-500 dark:text-gray-400 max-w-xl leading-relaxed">
-          Technical explorations, frontend architecture, JavaScript and browser internals, and evidence-driven software
-          engineering. {all.length} articles
-          <TotalReads prefix=", " /> and counting.
-        </p>
-      </section>
-
-      {/* Newest */}
+    <div className="space-y-10 sm:space-y-14">
       {featured && (
         <section aria-labelledby="newest-title">
           <Link
             href={`/p/${featured.slug}`}
-            // prefetch the post itself, not just the shared route shell, so the header renders in the same
-            // commit as the click and the cover/title/summary morph instead of passing through loading.tsx
-            prefetch={true}
-            className="group grid sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:items-center overflow-hidden rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900/40 shadow-sm hover:border-gray-300 dark:hover:border-gray-700 hover:shadow-lg transition"
+            prefetch
+            className="group grid items-center gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-9 lg:gap-14"
           >
-            <div className="relative overflow-hidden sm:self-stretch sm:min-h-52">
+            <div className="overflow-hidden rounded-2xl md:order-last">
               <PostTransition slug={featured.slug} part="cover">
                 {featured.cover ? (
                   <Image
@@ -81,144 +60,146 @@ export default async function HomePage() {
                     width={HERO_COVER_WIDTH}
                     height={HERO_COVER_HEIGHT}
                     preload
-                    sizes="(min-width: 640px) 19rem, 100vw"
+                    sizes={HERO_COVER_SIZES}
                     className={`${FEATURED_COVER} ${COVER_PLACEHOLDER_BG}`}
                   />
                 ) : (
                   <CoverArt tags={featured.tags} variant="hero" className={FEATURED_COVER} />
                 )}
               </PostTransition>
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-gray-950/80 px-2 py-0.5 text-[11px] font-semibold text-[var(--accent)] shadow-sm backdrop-blur">
-                <span className="size-1.5 rounded-full bg-[var(--accent)]" aria-hidden />
-                Newest post
-              </span>
             </div>
-            <div className="p-4 sm:p-5">
+            <div>
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <span className="section-label">Latest {featured.postType ?? "article"}</span>
+                {featured.tags?.[0] && (
+                  <span className="font-mono text-xs text-[var(--muted)]">#{featured.tags[0]}</span>
+                )}
+              </div>
               <PostTransition slug={featured.slug} part="title">
-                <h2
-                  id="newest-title"
-                  className="text-xl sm:text-2xl font-bold tracking-tight leading-tight text-balance text-gray-900 dark:text-gray-50 group-hover:text-[var(--accent)] transition-colors"
-                >
+                <h1 id="newest-title" className="story-title group-hover:text-[var(--accent)] transition-colors">
                   {featured.title}
-                </h2>
+                </h1>
               </PostTransition>
               {featured.summary && (
                 <PostTransition slug={featured.slug} part="summary">
-                  <p className="mt-2 line-clamp-3 text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                    {featured.summary}
-                  </p>
+                  <p className="mt-4 text-pretty leading-relaxed text-[var(--muted)] lg:text-lg">{featured.summary}</p>
                 </PostTransition>
               )}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200/70 dark:border-gray-800 pt-3">
-                <PostStatsLine post={toSummary(featured)} />
-                <span className="text-sm font-semibold text-[var(--accent)]">
-                  Read post <span className="inline-block transition-transform group-hover:translate-x-0.5">→</span>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
+                  Read {featured.postType === "news" ? "the news" : "article"}{" "}
+                  <span aria-hidden className="transition-transform group-hover:translate-x-1">
+                    →
+                  </span>
                 </span>
+                <PostStatsLine post={toSummary(featured)} />
               </div>
             </div>
           </Link>
         </section>
       )}
 
-      {/* Explore topics */}
-      {topics.length > 0 && (
-        <section aria-labelledby="topics-heading">
-          <SectionTitle href="/tags" more="All topics">
-            Explore topics
-          </SectionTitle>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {topics.map((t) => (
-              <Link
-                key={t.slug}
-                href={`/tags/${t.slug}`}
-                className="inline-flex items-center gap-1 rounded-full border border-gray-200/90 dark:border-gray-800 bg-surface-light dark:bg-surface-dark px-3 py-1 text-xs text-gray-600 dark:text-gray-300 hover:border-gray-400 dark:hover:border-gray-600 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-              >
-                <span>#{t.name}</span>
-                <span className="text-gray-400 dark:text-gray-500">{t.count}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <ContinueReading posts={all.map(({ slug, title }) => ({ slug, title }))} />
 
-      {/* Latest */}
-      <section>
-        <SectionTitle href="/posts" more={`All ${all.length} articles`}>
-          Latest
-        </SectionTitle>
-        {latest.map((p) => (
-          <PostCard key={p.slug} post={toSummary(p)} />
-        ))}
-        <Link
-          href="/posts"
-          className="mt-4 flex items-center justify-center rounded-xl border border-gray-200/80 dark:border-gray-800 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 hover:border-gray-300 hover:text-[var(--accent)] dark:hover:border-gray-700 transition-colors"
-        >
-          Browse all {all.length} articles →
-        </Link>
+      <section className="border-t border-[var(--border)] pt-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight">Fresh reads</h2>
+          <SurpriseMe slugs={all.map((post) => post.slug)} />
+        </div>
+        <div className="mt-5 grid gap-x-7 gap-y-8 md:grid-cols-3">
+          {latest.slice(0, 3).map((post) => (
+            <PostCard key={post.slug} post={toSummary(post)} layout="feature" />
+          ))}
+        </div>
       </section>
 
-      {/* Engineering Notes */}
-      {notes.length > 0 && (
+      <div className="grid items-start gap-10 border-t border-[var(--border)] pt-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-14">
         <section>
-          <SectionTitle href="/notes" more="All notes">
-            Engineering Notes
+          <SectionTitle href="/posts" more="All articles">
+            Keep exploring
           </SectionTitle>
-          <ul className="mt-2 divide-y divide-gray-200/70 dark:divide-gray-800/60 border-t border-gray-200/70 dark:border-gray-800/60">
-            {notes.map((note) => (
-              <li key={note.slug}>
-                <Link
-                  href={`/notes/${note.slug}`}
-                  className="group flex items-baseline justify-between gap-4 py-3 text-sm"
-                >
-                  <span className="font-medium text-gray-900 dark:text-gray-100 group-hover:text-[var(--accent)] transition-colors">
-                    {note.title}
-                  </span>
-                  {note.publishedTime && (
-                    <time
-                      dateTime={note.publishedTime}
-                      className="shrink-0 text-xs tabular-nums text-gray-400 dark:text-gray-500"
-                    >
-                      {shortDate(note.publishedTime)}
-                    </time>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {latest.slice(3).map((p) => (
+            <PostCard key={p.slug} post={toSummary(p)} />
+          ))}
+          <Link
+            href="/posts"
+            className="mt-4 flex items-center justify-center rounded-xl border border-gray-200/80 dark:border-gray-800 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 hover:border-gray-300 hover:text-[var(--accent)] dark:hover:border-gray-700 transition-colors"
+          >
+            Browse all {all.length} articles →
+          </Link>
         </section>
-      )}
 
-      {/* Series */}
-      {series.length > 0 && (
-        <section>
-          <SectionTitle href="/series">Series</SectionTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Short posts on one theme, meant to be read in order. Each part stands alone, and together they build the
-            full picture.
-          </p>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-            {series.map((s) => (
-              <li key={s.slug}>
-                <Link
-                  href={`/series/${s.slug}`}
-                  className="group flex items-center gap-3 rounded-xl border border-gray-200/80 dark:border-gray-800 p-3 hover:border-gray-300 dark:hover:border-gray-700 transition-colors"
-                >
-                  <PixelSprite name={s.mascot.sprite} size={32} animate={false} className="shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-gray-800 dark:text-gray-200 group-hover:text-[var(--accent)] transition-colors">
-                      {s.name}
-                    </span>
-                    <span className="text-xs text-gray-400 dark:text-gray-500">
-                      {s.parts.length} part{s.parts.length > 1 ? "s" : ""}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        <aside aria-label="Explore Bitlyst" className="space-y-10 lg:border-l lg:border-[var(--border)] lg:pl-8">
+          {/* Explore topics */}
+          {topics.length > 0 && (
+            <section>
+              <SectionTitle href="/tags" more="All">
+                Explore topics
+              </SectionTitle>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {topics.map((t) => (
+                  <Link key={t.slug} href={`/tags/${t.slug}`} className="topic-link">
+                    <span>#{t.name}</span>
+                    <span className="text-[var(--muted)]">{t.count}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
+          {/* Notes */}
+          {notes.length > 0 && (
+            <section>
+              <SectionTitle href="/notes" more="All">
+                Notes
+              </SectionTitle>
+              <ul className="mt-2 divide-y divide-gray-200/70 dark:divide-gray-800/60 border-t border-gray-200/70 dark:border-gray-800/60">
+                {notes.map((note) => (
+                  <li key={note.slug}>
+                    <Link href={`/notes/${note.slug}`} className="group flex flex-col gap-1 py-3 text-sm">
+                      <span className="font-medium text-gray-900 dark:text-gray-100 group-hover:text-[var(--accent)] transition-colors">
+                        {note.title}
+                      </span>
+                      {note.publishedTime && (
+                        <time
+                          dateTime={note.publishedTime}
+                          className="shrink-0 text-xs tabular-nums text-[var(--muted)]"
+                        >
+                          {shortDate(note.publishedTime)}
+                        </time>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Series */}
+          {series.length > 0 && (
+            <section>
+              <SectionTitle href="/series">Series</SectionTitle>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {series.map((s) => (
+                  <li key={s.slug}>
+                    <Link href={`/series/${s.slug}`} className="group flex items-center gap-3 py-2">
+                      <PixelSprite name={s.mascot.sprite} size={32} animate={false} className="shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-gray-800 dark:text-gray-200 group-hover:text-[var(--accent)] transition-colors">
+                          {s.name}
+                        </span>
+                        <span className="text-xs text-[var(--muted)]">
+                          {s.parts.length} part{s.parts.length > 1 ? "s" : ""}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
       <NewsletterForm />
     </div>
   );

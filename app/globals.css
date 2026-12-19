@@ -27,9 +27,9 @@
   --bg: #0b0c10;
   --surface: #12141a;
   --fg: #e8eaf0;
-  --muted: #9a9fae;
+  --muted: #a7adbc;
   --border: #23262f;
-  --accent: #7b93ff;
+  --accent: #91a5ff;
   --accent-soft: #161c4f;
   --code-bg: #12141a;
   --code-head: #181b23;
@@ -85,7 +85,7 @@ body {
 
 /* ── Container ───────────────────────────────────────────────── */
 .container {
-  max-width: 58rem;
+  max-width: 70rem;
   margin-left: auto;
   margin-right: auto;
   padding-left: 1.25rem;
@@ -94,6 +94,7 @@ body {
 
 /* ── Inline code ─────────────────────────────────────────────── */
 :not(pre) > code {
+  overflow-wrap: anywhere;
   background-color: var(--accent-soft);
   color: #2b3fd4;
   border-radius: var(--radius-sm);
@@ -154,19 +155,6 @@ body {
     transform: translateY(0);
   }
 }
-@keyframes shimmer {
-  from {
-    background-position: -200% center;
-  }
-  to {
-    background-position: 200% center;
-  }
-}
-
-/* ── Reading progress ────────────────────────────────────────── */
-.progress-shimmer {
-  background: var(--accent);
-}
 
 /* ── Route change progress ───────────────────────────────────── */
 .route-progress {
@@ -217,7 +205,7 @@ pre code.hljs {
 
 /* ── Article typography ──────────────────────────────────────── */
 .post-prose {
-  font-size: 1.0625rem;
+  font-size: clamp(1.0625rem, 1.6vw, 1.125rem);
   line-height: 1.8;
   color: #373b48;
 }
@@ -347,5 +335,142 @@ pre code.hljs {
   ::view-transition-image-pair(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+}
+
+@layer components {
+  .primary-action {
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: var(--radius-md);
+    background-color: var(--color-brand-600, #3a52ee);
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 140ms;
+  }
+  .primary-action:hover {
+    background-color: var(--color-brand-700, #2b3fd4);
+  }
+  .primary-action:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+
+  .story-title,
+  .page-title {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .story-title {
+    font-size: clamp(2.05rem, 3.8vw, 3.15rem);
+    line-height: 1.085;
+  }
+
+  .page-title {
+    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    line-height: 1.1;
+  }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--accent);
+    font: 600 0.75rem / 1.5 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .section-label::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    background: currentColor;
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    border-radius: 50%;
+  }
+
+  .site-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.65rem;
+    color: var(--muted);
+    transition:
+      background-color 140ms,
+      color 140ms;
+  }
+
+  .site-tool:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  @media (min-width: 48rem) {
+    .site-tool {
+      height: 2.25rem;
+      width: 2.25rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.sprite-field {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 25%, transparent) 1px, transparent 1.25px);
+  background-size: 10px 10px;
+  background-position: center;
+}
+
+@layer components {
+  .topic-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--fg);
+    background-color: color-mix(in srgb, var(--muted) 8%, transparent);
+    transition:
+      color 140ms,
+      background-color 140ms;
+  }
+  .topic-link:hover,
+  .topic-link[aria-current],
+  .topic-link[aria-pressed="true"] {
+    color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+  .browse-input {
+    width: 100%;
+    min-height: 3.25rem;
+    border-radius: 0.875rem;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 1rem;
+    color: var(--fg);
+  }
+  .browse-input::placeholder {
+    color: var(--muted);
+  }
+  .browse-input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 }

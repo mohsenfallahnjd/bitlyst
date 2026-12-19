@@ -6,6 +6,8 @@ import { getAdminReport } from "@/lib/adminReport";
 import { prisma } from "@/lib/prisma";
 import AdminClient from "./AdminClient";
 
+export const metadata = { title: "Admin", robots: { index: false, follow: false } };
+
 export default function AdminPage(props: { searchParams: Promise<{ error?: string }> }) {
   // reads cookies + searchParams, so it renders per request inside Suspense
   return (

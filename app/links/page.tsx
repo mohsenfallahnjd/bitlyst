@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import PageIntro from "@/components/PageIntro";
 import TopicRequest from "@/components/TopicRequest";
 import { usefulLinks } from "@/lib/links";
+import { pageMetadata } from "@/lib/publication";
 
 function extractDomain(url: string): string {
   try {
@@ -11,39 +13,36 @@ function extractDomain(url: string): string {
   }
 }
 
-export const metadata: Metadata = {
-  title: "Useful Links",
-  description: "Hand-picked articles, deep dives and tools for frontend and full-stack developers.",
-  alternates: { canonical: "/links" },
-};
+export const metadata: Metadata = pageMetadata(
+  "/links",
+  "Useful links",
+  "A collection of articles, documentation, and tools for frontend and full-stack developers, curated by Mohsen Fallahnejad."
+);
 
 export default function UsefulLinksPage() {
   return (
     <div className="mx-auto max-w-[42rem] space-y-10">
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Useful links</h1>
-        <p className="text-gray-500 dark:text-gray-400">
-          Articles, deep dives and tools I found genuinely worth your time — {usefulLinks.length} so far.
-        </p>
-      </div>
+      <PageIntro title="Useful links" sprite="tick">
+        {usefulLinks.length} tools and reads worth keeping in your bookmarks.
+      </PageIntro>
 
       <ul>
         {usefulLinks.map((item) => (
           <li key={item.url} className="border-b border-gray-200/70 dark:border-gray-800/60 last:border-b-0">
             <a href={item.url} target="_blank" rel="noopener noreferrer" className="group block py-5">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
                 <span className="font-semibold leading-snug text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                   {item.title}{" "}
                   <span className="text-gray-400 dark:text-gray-600" aria-hidden>
                     ↗
                   </span>
                 </span>
-                <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">{extractDomain(item.url)}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{extractDomain(item.url)}</span>
               </div>
               {item.description && (
-                <p className="mt-1.5 text-sm leading-relaxed text-gray-500 dark:text-gray-400">{item.description}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{item.description}</p>
               )}
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400 dark:text-gray-500">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted)]">
                 {item.tags?.map((t) => (
                   <span key={t}>#{t}</span>
                 ))}

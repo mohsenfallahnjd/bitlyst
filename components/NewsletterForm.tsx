@@ -41,14 +41,21 @@ export default function NewsletterForm({ className, topics = [] }: Props) {
         interests:
           checkedTopics.size > 0 ? topics.filter((t) => checkedTopics.has(t.id)).map((t) => t.label) : undefined,
       }),
-    });
+    }).catch(() => null);
 
-    if (res.ok) {
+    if (!res) {
+      setErrorMsg("Couldn’t connect. Check your connection and try again.");
+      setState("error");
+    } else if (res.ok) {
       setState("success");
       setEmail("");
     } else {
       const data = await res.json().catch(() => ({}));
-      setErrorMsg(data.error ?? "Something went wrong");
+      setErrorMsg(
+        res.status === 400
+          ? data.error || "Check your email address."
+          : "We couldn’t subscribe you. Please try again later."
+      );
       setState("error");
     }
   };
@@ -56,12 +63,13 @@ export default function NewsletterForm({ className, topics = [] }: Props) {
   if (state === "success") {
     return (
       <div
+        role="status"
         className={clsx(
           "rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-6 py-5 text-center",
           className
         )}
       >
-        <p className="text-emerald-700 dark:text-emerald-400 font-medium">🎉 You're subscribed!</p>
+        <p className="text-emerald-700 dark:text-emerald-400 font-medium">You’re subscribed.</p>
         <p className="text-sm text-emerald-600 dark:text-emerald-500 mt-1">You'll get new posts in your inbox.</p>
       </div>
     );
@@ -69,15 +77,15 @@ export default function NewsletterForm({ className, topics = [] }: Props) {
 
   return (
     <div
-      className={clsx(
-        "flex min-w-0 flex-col rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/40 px-4 py-5 sm:px-6 sm:py-6",
-        className
-      )}
+      className={clsx("flex min-w-0 flex-col rounded-2xl bg-[var(--accent-soft)] px-4 py-5 sm:px-6 sm:py-6", className)}
     >
-      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">Get new posts in your inbox</p>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-        One email when a new post is out: short, diagram-first explanations of JavaScript, React and Next.js. No spam,
-        unsubscribe any time.
+      <p className="text-xl tracking-tight font-bold mb-1">New posts, straight to your inbox</p>
+      <p className="text-sm text-[var(--muted)] mb-4">
+        Get new posts by email or follow the{" "}
+        <a href="/rss.xml" className="text-[var(--accent)] underline underline-offset-2">
+          RSS feed
+        </a>
+        . Unsubscribe anytime.
       </p>
 
       {topics.length > 0 && (
@@ -86,6 +94,7 @@ export default function NewsletterForm({ className, topics = [] }: Props) {
             <button
               key={t.id}
               type="button"
+              aria-pressed={checkedTopics.has(t.id)}
               onClick={() => toggleTopic(t.id)}
               className={clsx(
                 "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
@@ -101,25 +110,28 @@ export default function NewsletterForm({ className, topics = [] }: Props) {
         </div>
       )}
 
-      <form onSubmit={submit} className="mt-auto flex gap-2">
+      <form onSubmit={submit} className="mt-auto flex flex-col min-[460px]:flex-row gap-2">
         <input
           type="email"
+          name="email"
+          autoComplete="email"
+          aria-label="Email address"
           required
           placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={state === "loading"}
-          className="min-w-0 flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-base text-gray-900 dark:text-gray-100 placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-50"
         />
-        <button
-          type="submit"
-          disabled={state === "loading"}
-          className="rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-4 py-2 transition-colors disabled:opacity-50 shrink-0"
-        >
-          {state === "loading" ? "…" : "Subscribe"}
+        <button type="submit" disabled={state === "loading"} className="primary-action shrink-0">
+          {state === "loading" ? "Subscribing…" : "Subscribe"}
         </button>
       </form>
-      {state === "error" && <p className="mt-2 text-xs text-red-500">{errorMsg}</p>}
+      {state === "error" && (
+        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+          {errorMsg}
+        </p>
+      )}
     </div>
   );
 }

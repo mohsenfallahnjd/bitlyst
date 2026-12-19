@@ -28,20 +28,30 @@ const idle =
 
 export default function LevelFilter() {
   const sp = useSearchParams();
-  return <LevelFilterView level={sp.get("level")?.toLowerCase() ?? ""} />;
+  return <LevelFilterView sort={sp.get("sort") ?? ""} level={sp.get("level")?.toLowerCase() ?? ""} />;
 }
 
 /** The filter for a known level, without reading the URL. Used as the prerendered fallback. */
-export function LevelFilterView({ level }: { level: string }) {
+export function LevelFilterView({ level, sort = "" }: { level: string; sort?: string }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="font-semibold w-full">Difficulty</span>
       {LEVELS.map((l) => {
         const isActive = level === l.key;
+        const params = new URLSearchParams();
+        if (sort) {
+          params.set("sort", sort);
+        }
+        if (!isActive) {
+          params.set("level", l.key);
+        }
         return (
           <Link
             key={l.key}
-            href={isActive ? "/posts" : `/posts?level=${l.key}`}
-            className={`text-xs rounded-full px-3 py-1 border font-medium transition-colors ${isActive ? l.active : idle}`}
+            scroll={false}
+            aria-current={isActive ? "true" : undefined}
+            href={params.size ? `/posts?${params}` : "/posts"}
+            className={`inline-flex items-center min-h-9 text-xs rounded-full px-2 sm:px-3 py-1 border font-medium transition-colors ${isActive ? l.active : idle}`}
           >
             {l.label}
           </Link>

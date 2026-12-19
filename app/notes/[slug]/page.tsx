@@ -12,8 +12,10 @@ import RelatedContent from "@/components/RelatedContent";
 import ShareButton from "@/components/ShareButton";
 import { tagSlug } from "@/lib/format";
 import { loadMarkdownDocs, loadNoteBySlug, loadNoteDocs } from "@/lib/mdSource";
+import { jsonLd } from "@/lib/publication";
 import rehypeImageSize from "@/lib/rehypeImageSize";
 import { resolveRelationships } from "@/lib/relationships";
+import { getAllTopics } from "@/lib/tags";
 import { useMDXComponents } from "@/mdx-components";
 
 export function generateStaticParams() {
@@ -83,17 +85,16 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
   const pageUrl = `https://bitlyst.blog/notes/${note.slug}`;
   const updated = note.modifiedTime && note.modifiedTime !== note.publishedTime ? note.modifiedTime : undefined;
   const topics = [...new Map((note.tags ?? []).map((t) => [tagSlug(t), t])).entries()];
-  const relationships = resolveRelationships(
-    { kind: "note", slug: note.slug },
-    { posts: loadMarkdownDocs(), notes: allNotes }
-  );
+  const posts = loadMarkdownDocs();
+  const articleTopics = new Set(getAllTopics(posts).map((topic) => topic.slug));
+  const relationships = resolveRelationships({ kind: "note", slug: note.slug }, { posts, notes: allNotes });
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[42rem]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
+          __html: jsonLd([
             {
               "@context": "https://schema.org",
               "@type": "BreadcrumbList",
@@ -128,12 +129,9 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
       />
 
       <header className="pb-6 mb-8 border-b border-gray-200/70 dark:border-gray-800/60">
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-5 flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500"
-        >
+        <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-xs text-[var(--muted)]">
           <Link href="/notes" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
-            Engineering Notes
+            ← Notes
           </Link>
           {note.category && (
             <>
@@ -160,13 +158,9 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
           <ShareButton title={note.title} url={pageUrl} variant="icon" className="shrink-0" />
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-balance text-gray-900 dark:text-gray-50">
-          {note.title}
-        </h1>
+        <h1 className="story-title">{note.title}</h1>
 
-        {note.summary && (
-          <p className="mt-3 text-base leading-relaxed text-gray-500 dark:text-gray-400">{note.summary}</p>
-        )}
+        {note.summary && <p className="mt-4 text-lg leading-relaxed text-[var(--muted)]">{note.summary}</p>}
       </header>
 
       <article id="post-body" className="post-prose">
@@ -189,7 +183,7 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
         >
           <h2
             id="note-references-heading"
-            className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-2.5"
+            className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)] mb-2.5"
           >
             References
           </h2>
@@ -220,8 +214,8 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
           {topics.map(([topicSlug, name]) => (
             <Link
               key={topicSlug}
-              href={`/tags/${topicSlug}`}
-              className="rounded-full bg-gray-100 dark:bg-gray-800/70 px-2.5 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 transition-colors"
+              href={articleTopics.has(topicSlug) ? `/tags/${topicSlug}` : `/search?q=${encodeURIComponent(name)}`}
+              className="topic-link"
             >
               #{name}
             </Link>
@@ -237,9 +231,7 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
                 href={`/notes/${olderNote.slug}`}
                 className="rounded-xl border border-gray-200/80 dark:border-gray-800 p-3.5 hover:border-gray-300 dark:hover:border-gray-700 transition-colors"
               >
-                <span className="block text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                  ← Previous note
-                </span>
+                <span className="block text-[11px] uppercase tracking-wide text-[var(--muted)]">← Previous note</span>
                 <span className="mt-1 block text-sm font-medium text-gray-900 dark:text-gray-100 line-clamp-1">
                   {olderNote.title}
                 </span>
@@ -252,9 +244,7 @@ export default async function NoteDetailPage(props: { params: Promise<{ slug: st
                 href={`/notes/${newerNote.slug}`}
                 className="rounded-xl border border-gray-200/80 dark:border-gray-800 p-3.5 text-right hover:border-gray-300 dark:hover:border-gray-700 transition-colors"
               >
-                <span className="block text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                  Next note →
-                </span>
+                <span className="block text-[11px] uppercase tracking-wide text-[var(--muted)]">Next note →</span>
                 <span className="mt-1 block text-sm font-medium text-gray-900 dark:text-gray-100 line-clamp-1">
                   {newerNote.title}
                 </span>

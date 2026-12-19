@@ -8,20 +8,15 @@ import rehypeSlug from "rehype-slug";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMdxFrontmatter from "remark-mdx-frontmatter";
-import AuthorBio from "@/components/AuthorBio";
 import Comments from "@/components/Comments";
-import CoverArt from "@/components/CoverArt";
-import DifficultyBadge from "@/components/DifficultyBadge";
+
 import FeaturedBadge from "@/components/FeaturedBadge";
-import NewsletterForm from "@/components/NewsletterForm";
-import { PostActionBar, PostRailActions } from "@/components/PostActions";
+import { PostActions } from "@/components/PostActions";
+import PostBadge from "@/components/PostBadge";
 import { shortDate } from "@/components/PostCard";
 import PostEngagement from "@/components/PostEngagement";
-import PostNav from "@/components/PostNav";
 import PostTransition from "@/components/PostTransition";
-import ReadingProgress from "@/components/ReadingProgress";
 import ReadTracker from "@/components/ReadTracker";
-import RelatedContent from "@/components/RelatedContent";
 import RelatedPosts from "@/components/RelatedPosts";
 import ResumeReading from "@/components/ResumeReading";
 import SeriesNav from "@/components/SeriesNav";
@@ -33,6 +28,7 @@ import ViewCounter from "@/components/ViewCounter";
 import { COVER_PLACEHOLDER_BG, HERO_COVER_HEIGHT, HERO_COVER_SIZES, HERO_COVER_WIDTH } from "@/lib/cover";
 import { tagSlug } from "@/lib/format";
 import { loadMarkdownBySlug, loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
+import { jsonLd } from "@/lib/publication";
 import rehypeImageSize from "@/lib/rehypeImageSize";
 import { resolveRelationships } from "@/lib/relationships";
 import { useMDXComponents } from "@/mdx-components";
@@ -50,7 +46,11 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
   }
 
   const postUrl = `https://bitlyst.blog/p/${post.slug}`;
-  const wordCount = post.content.split(/\s+/).filter(Boolean).length;
+  // Older posts repeat the frontmatter title as their first Markdown heading.
+  const content = post.content.replace(/^\s*# +([^\n]+)\n/, (line, title: string) =>
+    title.trim() === post.title ? "" : line
+  );
+  const wordCount = content.split(/\s+/).filter(Boolean).length;
   const readingTime = post.readingTime ?? 1;
   const author = post.authors[0];
   const topics = [...new Map((post.tags ?? []).map((t) => [tagSlug(t), t])).entries()];
@@ -64,8 +64,10 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
   );
 
   return (
-    <div data-post className="xl:grid xl:grid-cols-[minmax(0,1fr)_12rem] xl:gap-12">
-      <ReadingProgress />
+    <div
+      data-post
+      className="mx-auto max-w-[62rem] lg:grid lg:grid-cols-[minmax(0,42rem)_15rem] lg:justify-between lg:gap-12"
+    >
       <ReadTracker slug={post.slug} />
       <ResumeReading slug={post.slug} />
 
@@ -73,7 +75,7 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([
+          __html: jsonLd([
             {
               "@context": "https://schema.org",
               "@type": "BreadcrumbList",
@@ -108,57 +110,31 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
         }}
       />
 
-      <div className="mx-auto w-full min-w-0 max-w-[42rem] xl:mx-0">
+      <div className="mx-auto w-full min-w-0 max-w-[42rem] lg:mx-0">
         {/* Header */}
-        <header className="pb-8 mb-10 border-b border-gray-200/70 dark:border-gray-800/60">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-6 flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500"
-          >
-            <Link href="/posts" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
-              Posts
-            </Link>
-            {primaryTopic && (
-              <>
-                <span aria-hidden>/</span>
-                <Link
-                  href={`/tags/${primaryTopic[0]}`}
-                  className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
-                >
-                  {primaryTopic[1]}
-                </Link>
-              </>
-            )}
-          </nav>
-
-          <figure className="mb-8">
-            <PostTransition slug={post.slug} part="cover">
-              {post.cover ? (
-                <Image
-                  src={post.cover}
-                  alt=""
-                  width={HERO_COVER_WIDTH}
-                  height={HERO_COVER_HEIGHT}
-                  preload
-                  sizes={HERO_COVER_SIZES}
-                  className={`${COVER} ${COVER_PLACEHOLDER_BG}`}
-                />
-              ) : (
-                <CoverArt tags={post.tags} variant="hero" className={COVER} />
+        <header className="mb-7 sm:mb-9">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 font-medium">
+              <Link href="/posts" className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+                Articles
+              </Link>
+              {primaryTopic && (
+                <>
+                  <span aria-hidden>/</span>
+                  <Link
+                    href={`/tags/${primaryTopic[0]}`}
+                    className="hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
+                  >
+                    {primaryTopic[1]}
+                  </Link>
+                </>
               )}
-            </PostTransition>
-            {post.cover && post.coverAlt && (
-              <figcaption className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
-                {post.coverAlt}
-              </figcaption>
-            )}
-          </figure>
+            </nav>
 
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-            <DifficultyBadge level={post.level} />
-            <span className="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-800/80 px-2.5 py-0.5 font-medium">
-              {readingTime} min read
-            </span>
+            <div className="flex items-center gap-3">
+              <PostBadge value={post.postType ?? post.level} />
+              <span>{readingTime} min read</span>
+            </div>
           </div>
 
           {post.featuredIn && post.featuredIn.length > 0 && (
@@ -176,20 +152,18 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
           )}
 
           <PostTransition slug={post.slug} part="title">
-            <h1 className="text-[2rem] sm:text-[2.6rem] font-extrabold tracking-[-0.025em] leading-[1.12] text-balance text-gray-900 dark:text-gray-50">
-              {post.title}
-            </h1>
+            <h1 className="story-title">{post.title}</h1>
           </PostTransition>
 
           {post.summary && (
             <PostTransition slug={post.slug} part="summary">
-              <p className="mt-4 text-lg sm:text-xl leading-relaxed text-pretty text-gray-500 dark:text-gray-400">
+              <p className="mt-4 text-[1.0625rem] sm:text-xl leading-[1.55] text-pretty text-gray-600 dark:text-gray-300">
                 {post.summary}
               </p>
             </PostTransition>
           )}
 
-          <div className="mt-7 flex items-center justify-between gap-4">
+          <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--border)] pt-5">
             <div className="flex min-w-0 items-center gap-3">
               {author?.avatar && (
                 <Image
@@ -201,7 +175,19 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
                 />
               )}
               <div className="min-w-0 text-xs leading-relaxed">
-                <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{author?.name}</p>
+                <p className="text-sm font-medium">
+                  {post.authors.map((writer, index) => (
+                    <span key={writer.name}>
+                      {index > 0 && ", "}
+                      <Link
+                        className="hover:underline"
+                        href={writer.name === "Mohsen Fallahnejad" ? "/about" : writer.url}
+                      >
+                        {writer.name}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
                 <div className="flex flex-wrap items-center gap-x-2.5 text-gray-500 dark:text-gray-400">
                   {post.publishedTime && <time dateTime={post.publishedTime}>{shortDate(post.publishedTime)}</time>}
                   {updated && (
@@ -212,7 +198,7 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
                   <ViewCounter slug={post.slug} initial={0} />
                   <a
                     href="#comments"
-                    className="inline-flex items-center gap-1 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                    className="inline-flex lg:hidden items-center gap-1 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
                   >
                     <CommentIcon className="size-3" />
                     <CommentCount slug={post.slug} fallback="Discuss" />
@@ -220,8 +206,29 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
                 </div>
               </div>
             </div>
-            <ShareButton title={post.title} url={postUrl} variant="icon" className="shrink-0" />
+            <ShareButton title={post.title} url={postUrl} variant="icon" className="shrink-0 lg:hidden" />
           </div>
+
+          {post.cover && (
+            <figure className="mt-6 sm:mt-8">
+              <PostTransition slug={post.slug} part="cover">
+                <Image
+                  src={post.cover}
+                  alt=""
+                  width={HERO_COVER_WIDTH}
+                  height={HERO_COVER_HEIGHT}
+                  preload
+                  sizes={HERO_COVER_SIZES}
+                  className={`${COVER} ${COVER_PLACEHOLDER_BG}`}
+                />
+              </PostTransition>
+              {post.coverAlt && (
+                <figcaption className="mt-2.5 text-center text-pretty text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                  {post.coverAlt}
+                </figcaption>
+              )}
+            </figure>
+          )}
 
           {(post.repoUrl || post.demoUrl) && (
             <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -256,13 +263,13 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
           )}
         </header>
 
-        <div className="xl:hidden mb-8">
+        <div className="lg:hidden mb-8">
           <TOC collapsible />
         </div>
 
         <article id="post-body" className="post-prose">
           <MDXRemote
-            source={post.content}
+            source={content}
             components={useMDXComponents()}
             options={{
               mdxOptions: {
@@ -274,14 +281,8 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
         </article>
 
         {post.references && post.references.length > 0 && (
-          <section
-            aria-labelledby="references-heading"
-            className="mt-12 rounded-xl border border-gray-200/80 dark:border-gray-800 bg-surface-light dark:bg-surface-dark p-5"
-          >
-            <h2
-              id="references-heading"
-              className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3"
-            >
+          <section aria-labelledby="references-heading" className="mt-10 border-l-2 border-[var(--border)] pl-5">
+            <h2 id="references-heading" className="text-sm font-semibold mb-2">
               References
             </h2>
             <ol className="space-y-2 text-sm">
@@ -305,45 +306,44 @@ export default async function Page(props: PageProps<"/p/[...slug]">) {
         )}
 
         {topics.length > 0 && (
-          <div className="mt-12 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs text-gray-400 dark:text-gray-500">Filed under</span>
+          <div className="mt-8 flex flex-wrap items-center gap-2">
             {topics.map(([slug, name]) => (
-              <Link
-                key={slug}
-                href={`/tags/${slug}`}
-                className="rounded-full bg-gray-100 dark:bg-gray-800/70 px-2.5 py-1 text-xs text-gray-600 dark:text-gray-300 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 transition-colors"
-              >
+              <Link key={slug} href={`/tags/${slug}`} className="topic-link">
                 #{name}
               </Link>
             ))}
           </div>
         )}
 
-        <SeriesNav post={post} />
-
-        <PostEngagement postSlug={post.slug} />
-
-        <AuthorBio authors={post.authors} />
-
-        <PostNav current={post.slug} />
-
-        <Comments slug={post.slug} />
-
-        <RelatedContent relationships={relationships} />
-
-        <RelatedPosts current={post} allPosts={allPosts} excludeSlugs={relationships.posts.map((p) => p.slug)} />
-
-        <NewsletterForm className="mt-14" />
+        <div className="mt-8 space-y-9">
+          <SeriesNav post={post} />
+          <div className="space-y-7 border-t border-[var(--border)] pt-6">
+            <PostEngagement postSlug={post.slug} />
+            <Comments
+              slug={post.slug}
+              prompt={
+                post.discussionPrompt ||
+                (post.postType === "news"
+                  ? "What would you try first?"
+                  : post.postType === "article"
+                    ? "How has this played out for you?"
+                    : "What happened when you tried it?")
+              }
+            />
+          </div>
+          <RelatedPosts current={post} allPosts={allPosts} relationships={relationships} />
+          <nav
+            aria-label="Follow Bitlyst"
+            className="flex flex-wrap gap-x-6 gap-y-3 border-t border-[var(--border)] pt-5 text-sm font-medium text-[var(--accent)] [&>a:hover]:underline"
+          >
+            <Link href="/about#subscribe">Subscribe by email</Link>
+            <a href="/rss.xml">RSS feed</a>
+            <Link href="/about#support">Support Bitlyst</Link>
+          </nav>
+        </div>
       </div>
 
-      <aside className="hidden xl:block">
-        <div className="sticky top-24">
-          <TOC />
-          <PostRailActions {...actionProps} />
-        </div>
-      </aside>
-
-      <PostActionBar {...actionProps} />
+      <PostActions {...actionProps} />
     </div>
   );
 }
@@ -380,13 +380,13 @@ export async function generateMetadata(props: PageProps<"/p/[...slug]">): Promis
       type: "article",
       authors: page.authors.map((a) => a.name),
       siteName: "Bitlyst",
-      images: [{ url: image, alt: title, ...(page.cover ? {} : { width: 1200, height: 630 }) }],
+      images: [{ url: image, alt: page.coverAlt ?? title, ...(page.cover ? {} : { width: 1200, height: 630 }) }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description: page.summary,
-      images: [{ url: image, alt: title }],
+      images: [{ url: image, alt: page.coverAlt ?? title }],
     },
     alternates: { canonical: `https://bitlyst.blog/p/${slugPath}` },
   };

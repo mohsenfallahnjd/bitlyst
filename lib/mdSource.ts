@@ -15,6 +15,8 @@ export type DocMeta = {
   authors: { name: string; url: string; avatar?: string }[];
   draft?: boolean;
   readingTime?: number;
+  postType?: "news" | "article";
+  discussionPrompt?: string;
   level?: "beginner" | "intermediate" | "advanced";
   /** key from lib/series.ts */
   series?: string;
@@ -99,6 +101,8 @@ export function parseDoc(slug: string, src: string): DocMeta {
     draft: data.draft ?? false,
     content,
     readingTime: calcReadingTime(content),
+    discussionPrompt: typeof data.discussionPrompt === "string" ? data.discussionPrompt.trim() : undefined,
+    postType: data.postType === "news" || data.postType === "article" ? data.postType : undefined,
     level: (data.level as DocMeta["level"]) ?? undefined,
     series: (data.series as string | undefined) ?? undefined,
     seriesOrder: (data.seriesOrder as number | undefined) ?? undefined,

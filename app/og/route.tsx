@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 import { loadMarkdownBySlug, loadNoteBySlug } from "@/lib/mdSource";
 import { renderOgImage } from "@/lib/og";
+import { tagline } from "@/lib/publication";
 
-const FALLBACK_TITLE = "Bite-sized JavaScript, React, and Next.js tips";
+const FALLBACK_TITLE = tagline;
 
 /** Share-card source. `kind` keeps a note slug from matching an article with the same name. */
 function loadShareDoc(kind: string | null, slug: string) {

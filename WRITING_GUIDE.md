@@ -156,4 +156,5 @@ Career, teamwork and opinion posts (for example `ai-is-your-junior-developer.mdx
 - [ ] Any diagram earns its place and has a `title`.
 - [ ] Cover follows the template; post has at least one more image with a useful caption.
 - [ ] Title starts with the searched phrase, under ~55 characters. Story-hook titles have a `seoTitle`.
-- [ ] Frontmatter: `title`, `summary`, `publishedTime`, `level`, `tags` (+ `series`, `seriesOrder`; + `publishOrder` if another post shares the date, higher shows first and the newest written gets the highest; + `cover`, `coverAlt`).
+- [ ] Optionally set `discussionPrompt` to one question a reader can answer from experience. For example, `discussionPrompt: "What worked on your machine and broke everywhere else?"` The comment section uses a default question when omitted.
+- [ ] Frontmatter: `title`, `summary`, `publishedTime`, `level` (use `postType: "news"` for announcements or `postType: "article"` for essays instead of `level`), `tags` (+ `series`, `seriesOrder`; + `publishOrder` if another post shares the date, higher shows first and the newest written gets the highest; + `cover`, `coverAlt`).

@@ -34,7 +34,7 @@ export default function AuthorBio({ authors }: { authors: DocMeta["authors"] }) 
             </div>
           )}
           <div className="min-w-0 space-y-1.5">
-            <p className="text-[11px] uppercase tracking-wide text-gray-400 dark:text-gray-500">Written by</p>
+            <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">Written by</p>
             <Link
               href={author.url}
               target="_blank"

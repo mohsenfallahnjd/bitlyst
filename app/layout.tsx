@@ -1,3 +1,4 @@
+import { description, site, tagline } from "@/lib/publication";
 import "./globals.css";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
@@ -24,7 +25,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://bitlyst.blog/"),
+  metadataBase: new URL(site),
   verification: { google: "eMGNCr40R28Cyd2wGo5npFeZg7W10ElVR0vTfd9CXfQ" },
   icons: {
     icon: [
@@ -32,14 +33,13 @@ export const metadata: Metadata = {
       { url: "/logo.svg", sizes: "any", type: "image/svg+xml" },
     ],
   },
-  title: { default: "Bitlyst — Engineering beyond the surface.", template: "%s · Bitlyst" },
+  title: { default: `Bitlyst — ${tagline}`, template: "%s · Bitlyst" },
   robots: {
     index: true,
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
-  description:
-    "An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.",
+  description,
   authors: [{ name: "Mohsen Fallahnejad", url: "https://themohsen.me" }],
   keywords: [
     "bitlyst",
@@ -52,27 +52,18 @@ export const metadata: Metadata = {
     "performance",
     "software engineering",
   ],
-  alternates: {
-    types: {
-      "application/rss+xml": [{ url: "/rss.xml", title: "Bitlyst RSS" }],
-      "text/plain": [{ url: "/llms.txt", title: "Bitlyst llms.txt (for AI agents)" }],
-    },
-  },
   openGraph: {
-    title: "Bitlyst — Engineering beyond the surface.",
-    description:
-      "An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.",
+    title: `Bitlyst — ${tagline}`,
+    description,
     url: "https://bitlyst.blog/",
     siteName: "Bitlyst",
     type: "website",
     locale: "en_US",
-    countryName: "United States",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bitlyst — Engineering beyond the surface.",
-    description:
-      "An independent engineering publication focused on frontend architecture, JavaScript and browser internals, technical investigations, and practical software engineering.",
+    title: `Bitlyst — ${tagline}`,
+    description,
     site: "@themohsenme",
     creator: "@themohsenme",
   },
@@ -93,16 +84,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 	}catch(e){}})();`,
           }}
         />
-        <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID || ""} />
+        {process.env.NEXT_PUBLIC_GTM_ID && <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID} />}
+        <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Bitlyst articles and notes" />
+        <link rel="alternate" type="text/plain" href="/llms.txt" title="Bitlyst text index" />
         <OrgJsonLd />
         <JsonLd />
       </head>
       <body className="font-sans antialiased bg-background-light text-foreground-light dark:bg-background-dark dark:text-foreground-dark transition-colors duration-300">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-lg focus:bg-[var(--surface)] focus:p-3"
+        >
+          Skip to content
+        </a>
         <Suspense>
           <RouteProgress />
         </Suspense>
         <Header />
-        <main className="container py-10 min-h-[calc(100dvh-233px)]">{children}</main>
+        <main id="main" tabIndex={-1} className="container scroll-mt-16 py-8 sm:py-12 min-h-[calc(100dvh-233px)]">
+          {children}
+        </main>
         <Footer />
         <ScrollToTop />
         <VisitTracker />

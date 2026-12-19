@@ -42,7 +42,10 @@ export default function ShareButton({
         await (navigator as any).share({ title, url: currentUrl });
         return;
       }
-    } catch (_) {
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
       // fall through to copy
     }
 
@@ -72,8 +75,8 @@ export default function ShareButton({
     const size = "px-4 py-1.5";
     const extras = "backdrop-blur-sm";
     const palette = copied
-      ? "bg-emerald-500 text-white hover:bg-emerald-600 focus-visible:ring-emerald-500/50"
-      : "bg-gradient-to-r from-brand-500 to-brand-500 text-white hover:from-brand-600 hover:to-brand-600 focus-visible:ring-brand-500/50";
+      ? "bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:ring-emerald-500/50"
+      : "bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500/50";
 
     return `${base} ${size} ${extras} ${palette} ${className}`.trim();
   }, [variant, className, copied]);

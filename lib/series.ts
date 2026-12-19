@@ -14,7 +14,7 @@ export type Series = {
   upcoming: string[];
   /** pixel mascot from components/PixelSprite.tsx */
   mascot: { sprite: SpriteName; name: string; bio: string };
-  /** optional difficulty level matching DifficultyBadge */
+  /** optional difficulty level matching PostBadge */
   difficulty?: DocMeta["level"];
   /** optional prerequisite article slugs in docs/ */
   prerequisites?: string[];

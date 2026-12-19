@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import CommentForm from "./CommentForm";
+import PixelSprite from "./PixelSprite";
 
 /** Approved comments for a post — cached, and invalidated when a comment is approved or deleted. */
 async function getApprovedComments(slug: string) {
@@ -20,33 +21,36 @@ async function getApprovedComments(slug: string) {
   }
 }
 
-export default async function Comments({ slug }: { slug: string }) {
+export default async function Comments({ slug, prompt }: { slug: string; prompt: string }) {
   const comments = await getApprovedComments(slug);
 
   return (
-    <section id="comments" className="scroll-mt-24 mt-12 pt-8 border-t border-gray-100 dark:border-gray-800/60">
-      <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">
-        {comments.length > 0 ? `${comments.length} comment${comments.length > 1 ? "s" : ""}` : "Start the discussion"}
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-        Questions, corrections, a better approach? I read and reply to every comment.
-      </p>
-
+    <section id="comments" className="scroll-mt-24 space-y-5">
+      <div className="flex items-center gap-3">
+        <PixelSprite name="twisty" size={48} className="shrink-0" />
+        <div>
+          <h2 className="text-xl font-bold tracking-tight">
+            {comments.length ? `Discussion (${comments.length})` : "Your turn"}
+          </h2>
+          <p className="text-sm text-[var(--muted)] text-pretty">{prompt}</p>
+        </div>
+      </div>
       {comments.length > 0 && (
         <div className="space-y-6 mb-8">
           {comments.map((c: { id: string; name: string; body: string; createdAt: Date }) => (
             <div key={c.id}>
-              <div className="flex items-baseline gap-2 mb-1">
+              <div className="flex flex-wrap items-baseline gap-2 mb-1 [overflow-wrap:anywhere]">
                 <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{c.name}</span>
-                <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                <span className="text-[11px] text-[var(--muted)]">
                   {new Date(c.createdAt).toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",
                     year: "numeric",
+                    timeZone: "UTC",
                   })}
                 </span>
               </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{c.body}</p>
+              <p className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">{c.body}</p>
             </div>
           ))}
         </div>

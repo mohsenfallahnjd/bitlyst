@@ -16,9 +16,9 @@ import {
 
 const button =
   "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50";
-const primary = `${button} bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900`;
+const primary = "primary-action";
 const secondary = `${button} border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300`;
-const card = "rounded-xl border border-gray-200/70 dark:border-gray-800/60 p-5 space-y-4";
+const card = "border-t border-[var(--border)] pt-6 space-y-4";
 
 function timeAgo(ms: number) {
   const s = Math.round((Date.now() - ms) / 1000);
@@ -90,8 +90,8 @@ export default function SyncPanel() {
     return (
       <div className="space-y-6">
         <div className={card}>
-          <h2 className="font-semibold">First device</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <h2 className="font-semibold">Start here</h2>
+          <p className="text-sm text-[var(--muted)]">
             Turn sync on here, then open the link it gives you on your other devices.
           </p>
           <button type="button" className={primary} onClick={() => void enableSync(newCode())}>
@@ -100,8 +100,8 @@ export default function SyncPanel() {
         </div>
 
         <div className={card}>
-          <h2 className="font-semibold">Already syncing on another device?</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <h2 className="font-semibold">Connect another device</h2>
+          <p className="text-sm text-[var(--muted)]">
             Scan its QR code, open its link, or paste the link or code here. What you&apos;ve read on this device is
             kept and merged in.
           </p>
@@ -141,7 +141,7 @@ export default function SyncPanel() {
           <span className={`h-2 w-2 rounded-full ${sync.error ? "bg-amber-500" : "bg-emerald-500"}`} aria-hidden />
           <h2 className="font-semibold">Sync is on</h2>
         </div>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-[var(--muted)]">
           {sync.error
             ? `${sync.error}. Your progress is saved on this device and syncs when it can.`
             : sync.last
@@ -155,7 +155,7 @@ export default function SyncPanel() {
 
       <div className={card}>
         <h2 className="font-semibold">Add another device</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-[var(--muted)]">
           Scan this with your phone or tablet camera, or send yourself the link. Anyone with it can see and change your
           reading history, so keep it to yourself.
         </p>
@@ -201,7 +201,7 @@ export default function SyncPanel() {
             </div>
             <button
               type="button"
-              className="text-sm text-gray-500 dark:text-gray-400 underline underline-offset-2"
+              className="text-sm text-[var(--muted)] underline underline-offset-2"
               onClick={() => {
                 setShowCode((v) => !v);
               }}
@@ -215,7 +215,7 @@ export default function SyncPanel() {
 
       <div className={card}>
         <h2 className="font-semibold">Stop syncing on this device</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <p className="text-sm text-[var(--muted)]">
           This device keeps its history but stops sharing it. Other devices keep syncing with each other.
         </p>
         <button type="button" className={secondary} onClick={disableSync}>

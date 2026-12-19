@@ -1,6 +1,15 @@
 import type { DocMeta } from "@/lib/mdSource";
 
 const config = {
+  news: {
+    label: "News",
+    color: "bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800",
+  },
+  article: {
+    label: "Article",
+    color:
+      "bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800",
+  },
   beginner: {
     label: "Beginner",
     color:
@@ -17,11 +26,11 @@ const config = {
   },
 };
 
-export default function DifficultyBadge({ level }: { level?: DocMeta["level"] }) {
-  if (!level) {
+export default function PostBadge({ value }: { value?: DocMeta["level"] | DocMeta["postType"] }) {
+  if (!value) {
     return null;
   }
-  const { label, color } = config[level];
+  const { label, color } = config[value];
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${color}`}>
       {label}

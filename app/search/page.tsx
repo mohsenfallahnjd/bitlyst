@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { loadMarkdownDocs } from "@/lib/mdSource";
+import PageIntro from "@/components/PageIntro";
+import { loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
 import { searchDocs } from "@/lib/search";
 import { getAllViews } from "@/lib/stats";
+import { getAllTopics } from "@/lib/tags";
 import SearchClient from "./SearchClient";
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
     <div className="mx-auto max-w-[42rem] space-y-6">
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Search</h1>
+      <PageIntro title="Search" sprite="lens">
+        Look up a topic, a tool, or that error you keep seeing.
+      </PageIntro>
       {/* the query is only known at request time — everything above prerenders */}
       <Suspense
         fallback={<div className="h-12 rounded-xl border border-gray-200 dark:border-gray-700 animate-pulse" />}
@@ -21,58 +25,36 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 
 async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const awaited = await searchParams;
-  const initialQuery = (awaited?.q || "").toString();
+  const initialQuery = String(awaited?.q ?? "")
+    .trim()
+    .slice(0, 120);
   const docs = loadMarkdownDocs();
-
-  // Send minimal fields needed to the client
-  const clientDocs = docs.map((d) => ({
-    slug: d.slug,
-    title: d.title,
-    summary: d.summary || "",
-    tags: d.tags || [],
-    content: d.content || "",
-    readingTime: d.readingTime,
-  }));
-
-  const views = await getAllViews();
-  const ranked = [...docs].sort((a, b) => (views[b.slug] ?? 0) - (views[a.slug] ?? 0));
-  const popular = ranked.slice(0, 5).map(({ slug, title, readingTime }) => ({ slug, title, readingTime }));
-
-  // Server-side results for SEO + fast first paint
-  const serverResults = initialQuery ? searchDocs(initialQuery, docs, 20) : [];
-  // tokens are computed client-side; no need to keep on server
-
-  return (
-    <>
-      {/* Hydrated client search with SSR initial state below */}
-      <SearchClient docs={clientDocs} initialQuery={initialQuery} popular={popular} />
-
-      {/* SSR results for crawlers / no-JS */}
-      {initialQuery && (
-        <div className="sr-only">
-          <p>
-            {serverResults.length} results for {initialQuery}
-          </p>
-          <ul>
-            {serverResults.map((r) => (
-              <li key={r.slug}>
-                <a href={`/p/${r.slug}`}>{r.title}</a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
-  );
+  const results = initialQuery
+    ? searchDocs(initialQuery, [
+        ...docs.map((doc) => ({ ...doc, kind: "article" as const })),
+        ...loadNoteDocs().map((doc) => ({ ...doc, kind: "note" as const })),
+      ])
+    : [];
+  const views = initialQuery ? {} : await getAllViews();
+  const popular = initialQuery
+    ? []
+    : [...docs]
+        .sort((a, b) => (views[b.slug] ?? 0) - (views[a.slug] ?? 0))
+        .slice(0, 5)
+        .map(({ slug, title, readingTime }) => ({ slug, title, readingTime }));
+  const topTags = getAllTopics(docs)
+    .slice(0, 12)
+    .map((topic) => topic.name);
+  return <SearchClient results={results} initialQuery={initialQuery} popular={popular} topTags={topTags} />;
 }
 
 export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
   const awaited = await searchParams;
-  const q = (awaited?.q || "").toString().trim();
+  const q = (awaited?.q || "").toString().trim().slice(0, 120);
   const title = q ? `Search: ${q}` : "Search";
   const description = q
     ? `Search results for "${q}" on Bitlyst. Find posts matching your query.`
-    : "Search Bitlyst posts by title, tags and content.";
+    : "Search Bitlyst articles and notes by title, topic, or text.";
   const url = q ? `https://bitlyst.blog/search?q=${encodeURIComponent(q)}` : "https://bitlyst.blog/search";
   return {
     title,

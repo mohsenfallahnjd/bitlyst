@@ -2,7 +2,13 @@ import "server-only";
 
 import type { DocMeta } from "@/lib/mdSource";
 
+type Entry = Pick<DocMeta, "slug" | "title" | "summary" | "tags" | "content" | "readingTime" | "seoTitle"> & {
+  kind: "article" | "note";
+};
+
 export type SearchResult = {
+  kind: Entry["kind"];
+  readingTime?: number;
   slug: string;
   title: string;
   summary: string;
@@ -63,7 +69,7 @@ function buildExcerpt(content: string, terms: string[], maxLen = 180): string {
   return `${prefix}${content.slice(start, end).trim()}${suffix}`;
 }
 
-function scoreDoc(doc: DocMeta, terms: string[], rawQuery: string): number {
+function scoreDoc(doc: Entry, terms: string[], rawQuery: string): number {
   if (!terms.length) {
     return 0;
   }
@@ -72,10 +78,12 @@ function scoreDoc(doc: DocMeta, terms: string[], rawQuery: string): number {
   const tags = (doc.tags || []).map((t) => t.toLowerCase());
   const content = (doc.content || "").toLowerCase();
 
-  let score = 0;
+  let score = title.includes(rawQuery.trim().toLowerCase()) ? 20 : 0;
+  const alternate = doc.seoTitle?.toLowerCase() ?? "";
 
   for (const term of terms) {
     score += countOccurrences(title, term) * 7;
+    score += countOccurrences(alternate, term) * 4;
     score += countOccurrences(summary, term) * 4;
     score += tags.reduce((acc, t) => acc + (t.includes(term) ? 5 : 0), 0);
     score += Math.min(3, countOccurrences(content, term));
@@ -85,7 +93,7 @@ function scoreDoc(doc: DocMeta, terms: string[], rawQuery: string): number {
   return score;
 }
 
-export function searchDocs(query: string, docs: DocMeta[], limit = 50): SearchResult[] {
+export function searchDocs(query: string, docs: Entry[], limit = 50): SearchResult[] {
   const terms = tokenize(query);
   if (!terms.length) {
     return [];
@@ -94,6 +102,8 @@ export function searchDocs(query: string, docs: DocMeta[], limit = 50): SearchRe
     .map((doc) => {
       const score = scoreDoc(doc, terms, query);
       return {
+        kind: doc.kind,
+        readingTime: doc.readingTime,
         slug: doc.slug,
         title: doc.title,
         summary: doc.summary || "",

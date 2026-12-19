@@ -25,6 +25,14 @@ export const READ_THRESHOLD = 0.85;
 /** Show "pick up where you left off" between these bounds. */
 export const RESUME_MIN = 0.08;
 
+/** Manual marks always win, including marks in a completed article. */
+export function readingPosition(entry?: ReaderState["history"][string]) {
+  if (!entry) {
+    return null;
+  }
+  return entry.b ?? (entry.p >= RESUME_MIN && entry.p < READ_THRESHOLD ? entry.p : null);
+}
+
 export function resumeProgress(entry: { b?: number } | undefined) {
   if (entry?.b === undefined) {
     return null;
@@ -85,7 +93,7 @@ export function readState(): ReaderState {
 
 function mergeBookmark(
   local: { b?: number; bt?: number } | undefined,
-  remote: { b?: number; bt?: number },
+  remote: { b?: number; bt?: number }
 ): { b?: number; bt?: number } {
   const lbt = local?.bt ?? 0;
   const rbt = remote.bt ?? 0;

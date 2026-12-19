@@ -1,105 +1,78 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { cryptoAddresses } from "@/lib/donations";
 
-type DonatePromptProps = {
-  className?: string;
-};
+export default function DonatePrompt() {
+  const [symbol, setSymbol] = useState(cryptoAddresses[0].symbol);
+  const wallet = cryptoAddresses.find((item) => item.symbol === symbol) ?? cryptoAddresses[0];
+  const [feedback, setFeedback] = useState<{ symbol: string; message: string } | null>(null);
 
-const ctaTemplates: string[] = [
-  "I need an AI sub to dig deeper — can you gift 1 month of GPT? 🤖✨",
-  "I want to relax and write the next post — can you get me Spotify? 🎧💆‍♂️",
-  "I need a bubble lamp so I can write in cozy light 🫧💡",
-  "Enjoyed this read? Buy me a coffee and I'll brew more ☕️📚",
-  "This helped you? A tiny tip keeps the servers happy 🖥️🔧",
-  "Power my keystrokes with a slice of pizza? 🍕⌨️",
-  "One more coffee and I promise more diagrams ☕️📈",
-  "GPT credits = faster answers, better posts 🤝🚀",
-  "Spotify beats + typing = next article sooner 🎶✍️",
-  "Help me keep the lights on (literally) 💡😅",
-  "Tip me a coin, I’ll turn it into docs 🪙➡️📘",
-  "Small donation, big motivation 🙏⚡️",
-];
-
-export default function DonatePrompt({ className = "" }: DonatePromptProps) {
-  const [copiedSymbol, setCopiedSymbol] = useState<string | null>(null);
-  const [cta, setCta] = useState<string | null>(null);
-  useEffect(() => {
-    const index = Math.floor(Math.random() * ctaTemplates.length);
-    setCta(ctaTemplates[index]);
-  }, []);
-
-  const topOptions = useMemo(() => {
-    return cryptoAddresses.filter((c) => c.recommended).slice(0, 3);
-  }, []);
-
-  const handleCopy = async (symbol: string, address: string) => {
+  async function copy() {
     try {
-      await navigator.clipboard.writeText(address);
-      setCopiedSymbol(symbol);
-      setTimeout(() => setCopiedSymbol(null), 2000);
+      await navigator.clipboard.writeText(wallet.address);
+      setFeedback({ symbol, message: `${symbol} address copied.` });
     } catch {
-      // ignore
+      setFeedback({ symbol, message: "Select the address above to copy it manually." });
     }
-  };
+  }
 
   return (
-    <aside
-      className={`mt-12 pt-8 border-t border-gray-100 dark:border-gray-800/60 ${className}`}
-      aria-label="Support the author"
-    >
-      <div className="flex items-start gap-3">
-        <div className="mt-1 text-amber-600 dark:text-amber-400">💛</div>
-        <div className="min-w-0">
-          <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">Support this blog</h3>
-          {cta && <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">{cta}</p>}
-
-          <div className="flex flex-wrap gap-2">
-            {topOptions.map((opt) => (
-              <button
-                key={opt.symbol}
-                onClick={() => handleCopy(opt.symbol, opt.address)}
-                className="group relative inline-flex items-center gap-2 rounded-full border border-amber-300/70 dark:border-amber-700/70 bg-white/80 dark:bg-gray-900/40 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-gray-900"
-                title={`Copy ${opt.symbol} address`}
-              >
-                <span className="font-medium">{opt.symbol}</span>
-                <span className="text-[11px] text-amber-700/80 dark:text-amber-300/80">Copy</span>
-                {copiedSymbol === opt.symbol && (
-                  <span className="ml-1 text-[11px] text-green-700 dark:text-green-300">Copied!</span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          <details className="mt-3 group">
-            <summary className="cursor-pointer text-xs text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-300">
-              More wallets
-            </summary>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {cryptoAddresses.map((c) => (
-                <div
-                  key={c.symbol}
-                  className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {c.name} <span className="text-xs text-gray-500">{c.symbol}</span>
-                    </div>
-                    <button
-                      onClick={() => handleCopy(c.symbol, c.address)}
-                      className="text-xs text-brand-700 dark:text-brand-300 hover:underline"
-                    >
-                      Copy
-                    </button>
-                  </div>
-                  <code className="mt-2 block break-all text-[11px] text-gray-700 dark:text-gray-300">{c.address}</code>
-                </div>
-              ))}
-            </div>
-          </details>
+    <section id="support" className="scroll-mt-24 border-t border-[var(--border)] pt-8">
+      <div className="flex items-start gap-4">
+        <svg
+          viewBox="0 0 13 12"
+          shapeRendering="crispEdges"
+          aria-hidden
+          className="mt-1 size-9 shrink-0 motion-safe:transition-transform hover:scale-110"
+        >
+          <path
+            fill="#f35c77"
+            d="M2 1h3v1h1v1h1V2h1V1h3v1h1v1h1v3h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V3h1V2h1z"
+          />
+          <path fill="#fff" d="M2 3h2v1H3v1H2z" />
+        </svg>
+        <div>
+          <h2 className="text-xl font-bold tracking-tight">Support Bitlyst</h2>
+          <p className="mt-1 text-pretty leading-relaxed text-[var(--muted)]">
+            Saved you a debugging session? Send the article to a friend who’s still staring at the same bug.
+          </p>
         </div>
       </div>
-    </aside>
+      <details className="mt-3 sm:ml-[3.25rem]">
+        <summary className="cursor-pointer py-2 text-sm font-medium text-[var(--accent)]">Leave a crypto tip</summary>
+        <div className="space-y-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
+          <label className="block text-sm font-medium">
+            Currency
+            <select
+              className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-base"
+              value={symbol}
+              onChange={(event) => {
+                setSymbol(event.target.value);
+                setFeedback(null);
+              }}
+            >
+              {cryptoAddresses.map((item) => (
+                <option key={item.symbol} value={item.symbol}>
+                  {item.name} ({item.symbol})
+                </option>
+              ))}
+            </select>
+          </label>
+          <div>
+            <p className="text-sm font-medium">{symbol} wallet address</p>
+            <p className="mt-1 select-all break-all font-mono text-sm">{wallet.address}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="primary-action" onClick={copy}>
+              Copy {symbol} address
+            </button>
+            <span role="status" className="text-sm text-[var(--muted)]">
+              {feedback?.symbol === symbol && feedback.message}
+            </span>
+          </div>
+        </div>
+      </details>
+    </section>
   );
 }

@@ -2,19 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-export type SearchDoc = {
-  slug: string;
-  title: string;
-  summary: string;
-  tags: string[];
-  content: string;
-  readingTime?: number;
-};
+import PixelSprite from "@/components/PixelSprite";
+import type { SearchResult } from "@/lib/search";
 
 type Props = {
-  docs: SearchDoc[];
+  results: SearchResult[];
+  topTags: string[];
   initialQuery: string;
   /** shown before the user types */
   popular: { slug: string; title: string; readingTime?: number }[];
@@ -28,52 +23,6 @@ function escapeRegExp(input: string): string {
 
 function tokenize(query: string): string[] {
   return query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-}
-
-function countOccurrences(haystack: string, needle: string): number {
-  if (!needle) {
-    return 0;
-  }
-  let count = 0;
-  let idx = haystack.indexOf(needle);
-  while (idx !== -1) {
-    count++;
-    idx = haystack.indexOf(needle, idx + needle.length);
-  }
-  return count;
-}
-
-function fuzzySubsequenceScore(text: string, query: string): number {
-  if (!query) {
-    return 0;
-  }
-  let i = 0;
-  const q = query.toLowerCase();
-  const t = text.toLowerCase();
-  for (let j = 0; j < t.length && i < q.length; j++) {
-    if (t[j] === q[i]) {
-      i++;
-    }
-  }
-  return i === q.length ? Math.min(2, Math.ceil(q.length / 8)) : 0;
-}
-
-function buildExcerpt(content: string, terms: string[], maxLen = 160): string {
-  if (!content) {
-    return "";
-  }
-  const lower = content.toLowerCase();
-  let bestIdx = 0;
-  for (const term of terms) {
-    const idx = lower.indexOf(term);
-    if (idx !== -1) {
-      bestIdx = idx;
-      break;
-    }
-  }
-  const start = Math.max(0, bestIdx - Math.floor(maxLen / 2));
-  const end = Math.min(content.length, start + maxLen);
-  return `${start > 0 ? "…" : ""}${content.slice(start, end).trim()}${end < content.length ? "…" : ""}`;
 }
 
 function highlight(text: string, terms: string[]) {
@@ -100,25 +49,6 @@ function highlight(text: string, terms: string[]) {
   );
 }
 
-function scoreDoc(doc: SearchDoc, terms: string[], rawQuery: string): number {
-  if (!terms.length) {
-    return 0;
-  }
-  const title = doc.title.toLowerCase();
-  const summary = (doc.summary || "").toLowerCase();
-  const tags = (doc.tags || []).map((t) => t.toLowerCase());
-  const content = (doc.content || "").toLowerCase();
-  let score = 0;
-  for (const term of terms) {
-    score += countOccurrences(title, term) * 7;
-    score += countOccurrences(summary, term) * 4;
-    score += tags.reduce((acc, t) => acc + (t.includes(term) ? 5 : 0), 0);
-    score += Math.min(3, countOccurrences(content, term));
-  }
-  score += fuzzySubsequenceScore(title, rawQuery) * 3;
-  return score;
-}
-
 function useDebounced<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -134,22 +64,19 @@ function useDebounced<T>(value: T, delayMs: number): T {
 
 // ── component ──────────────────────────────────────────────────
 
-export default function SearchClient({ docs, initialQuery, popular }: Props) {
+export default function SearchClient({ results, topTags, initialQuery, popular }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
-  const deferredQuery = useDeferredValue(query);
-  const debouncedQuery = useDebounced(deferredQuery, 180);
-  const firstRenderRef = useRef(true);
+  const debouncedQuery = useDebounced(query, 250);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const pending = query.trim() !== initialQuery;
 
   useEffect(() => {
-    if (firstRenderRef.current) {
-      firstRenderRef.current = false;
-      return;
-    }
     const q = debouncedQuery.trim();
-    router.replace(`/search${q ? `?q=${encodeURIComponent(q)}` : ""}`, { scroll: false });
-  }, [debouncedQuery, router]);
+    if (q !== initialQuery && q === query.trim()) {
+      router.replace(`/search${q ? `?q=${encodeURIComponent(q)}` : ""}`, { scroll: false });
+    }
+  }, [debouncedQuery, initialQuery, query, router]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -173,37 +100,8 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
     };
   }, []);
 
-  const terms = useMemo(() => tokenize(debouncedQuery), [debouncedQuery]);
-
-  const results = useMemo(() => {
-    if (!terms.length) {
-      return [] as Array<{ doc: SearchDoc; score: number; excerpt: string }>;
-    }
-    return docs
-      .map((doc) => ({
-        doc,
-        score: scoreDoc(doc, terms, debouncedQuery),
-        excerpt: buildExcerpt(doc.summary || doc.content, terms),
-      }))
-      .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 50);
-  }, [docs, debouncedQuery, terms]);
-
-  const topTags = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const doc of docs) {
-      for (const t of doc.tags ?? []) {
-        counts[t] = (counts[t] ?? 0) + 1;
-      }
-    }
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 14)
-      .map(([t]) => t);
-  }, [docs]);
-
-  const isEmpty = !debouncedQuery.trim();
+  const terms = useMemo(() => tokenize(initialQuery), [initialQuery]);
+  const isEmpty = !initialQuery;
 
   return (
     <div className="space-y-6">
@@ -212,21 +110,24 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
         <svg
           viewBox="0 0 16 16"
           fill="currentColor"
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-gray-400 dark:text-gray-500 pointer-events-none"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[var(--muted)] pointer-events-none"
         >
           <path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z" />
         </svg>
 
         <input
           ref={inputRef}
+          id="article-search"
+          maxLength={120}
+          aria-label="Search articles and notes"
           name="q"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
           }}
-          placeholder="Search posts, tags, or topics…"
+          placeholder="Try “React” or “Promise.all”"
           autoFocus
-          className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-10 pr-10 py-3 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 dark:focus:border-brand-600 transition"
+          className="browse-input pl-10 pr-10"
         />
 
         {query ? (
@@ -250,18 +151,21 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
         )}
       </div>
 
+      <p role="status" className={pending ? "text-sm text-[var(--muted)]" : "sr-only"}>
+        {pending ? "Searching…" : initialQuery ? `${results.length} results` : ""}
+      </p>
       {/* Results count */}
       {!isEmpty && results.length > 0 && (
-        <p className="text-xs text-gray-400 dark:text-gray-500">
+        <p className="text-xs text-[var(--muted)] [overflow-wrap:anywhere]">
           {results.length} result{results.length !== 1 ? "s" : ""} for{" "}
-          <span className="font-medium text-gray-600 dark:text-gray-300">&ldquo;{debouncedQuery.trim()}&rdquo;</span>
+          <span className="font-medium text-gray-600 dark:text-gray-300">&ldquo;{initialQuery}&rdquo;</span>
         </p>
       )}
 
       {/* Empty state — popular topics */}
       {isEmpty && popular.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">Most read</p>
+          <p className="section-label">Most read</p>
           <ul>
             {popular.map((p) => (
               <li key={p.slug}>
@@ -272,9 +176,7 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
                   <span className="text-sm font-medium text-gray-800 dark:text-gray-200 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                     {p.title}
                   </span>
-                  {p.readingTime && (
-                    <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">{p.readingTime} min</span>
-                  )}
+                  {p.readingTime && <span className="shrink-0 text-xs text-[var(--muted)]">{p.readingTime} min</span>}
                 </Link>
               </li>
             ))}
@@ -284,9 +186,7 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
 
       {isEmpty && (
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">
-            Popular topics
-          </p>
+          <p className="section-label">Popular topics</p>
           <div className="flex flex-wrap gap-2">
             {topTags.map((tag) => (
               <button
@@ -295,7 +195,7 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
                 onClick={() => {
                   setQuery(tag);
                 }}
-                className="inline-flex items-center rounded-full border border-gray-200 dark:border-gray-800 px-3 py-1 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-700 transition-colors"
+                className="topic-link"
               >
                 #{tag}
               </button>
@@ -307,31 +207,33 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
       {/* Results */}
       {results.length > 0 && (
         <ul className="space-y-0.5">
-          {results.map(({ doc, excerpt }) => (
-            <li key={doc.slug}>
+          {results.map((doc) => (
+            <li key={`${doc.kind}/${doc.slug}`}>
               <Link
-                href={`/p/${doc.slug}`}
+                href={`/${doc.kind === "note" ? "notes" : "p"}/${doc.slug}`}
                 className="group block -mx-3 rounded-xl px-3 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-900/60 border border-transparent hover:border-gray-100 dark:hover:border-gray-800/60 transition-all"
               >
                 {doc.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-1.5">
                     {doc.tags.slice(0, 3).map((t) => (
-                      <span key={t} className="text-[10px] text-gray-400 dark:text-gray-500">
+                      <span key={t} className="text-xs text-[var(--muted)]">
                         {highlight(`#${t}`, terms)}
                       </span>
                     ))}
                   </div>
                 )}
-                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-brand-700 dark:group-hover:text-brand-300 transition-colors leading-snug">
+                <p className="text-base font-semibold text-gray-900 dark:text-gray-100 group-hover:text-brand-700 dark:group-hover:text-brand-300 transition-colors leading-snug">
                   {highlight(doc.title, terms)}
                 </p>
-                {excerpt && (
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
-                    {highlight(excerpt, terms)}
+                {doc.excerpt && (
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
+                    {highlight(doc.excerpt, terms)}
                   </p>
                 )}
                 {doc.readingTime && (
-                  <p className="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">{doc.readingTime} min read</p>
+                  <p className="mt-1.5 text-xs text-[var(--muted)]">
+                    {doc.kind === "note" ? "Note" : "Article"} · {doc.readingTime} min read
+                  </p>
                 )}
               </Link>
             </li>
@@ -340,13 +242,13 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
       )}
 
       {/* No results */}
-      {!isEmpty && results.length === 0 && (
-        <div className="py-14 text-center space-y-2">
-          <div className="text-3xl opacity-30">🔍</div>
+      {!pending && !isEmpty && results.length === 0 && (
+        <div className="py-8 text-center space-y-2 [overflow-wrap:anywhere]">
+          <PixelSprite name="oops" size={60} className="mx-auto" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-            No results for &ldquo;{debouncedQuery.trim()}&rdquo;
+            No luck with &ldquo;{initialQuery}&rdquo;.
           </p>
-          <p className="text-xs text-gray-400 dark:text-gray-500">Try a shorter keyword or browse by topic</p>
+          <p className="text-xs text-[var(--muted)]">Try fewer words or pick a topic below.</p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             {topTags.slice(0, 6).map((tag) => (
               <button
@@ -355,7 +257,7 @@ export default function SearchClient({ docs, initialQuery, popular }: Props) {
                 onClick={() => {
                   setQuery(tag);
                 }}
-                className="inline-flex items-center rounded-full border border-gray-200 dark:border-gray-800 px-3 py-1 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                className="topic-link"
               >
                 #{tag}
               </button>

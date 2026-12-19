@@ -1,32 +1,30 @@
 import type { MetadataRoute } from "next";
 import { loadMarkdownDocs, loadNoteDocs } from "@/lib/mdSource";
+import { lastUpdated, site } from "@/lib/publication";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics, getPostsByTopic, MIN_INDEXABLE_POSTS } from "@/lib/tags";
-
-const site = "https://bitlyst.blog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = loadMarkdownDocs();
   const notes = loadNoteDocs();
-  const latest = posts[0]?.modifiedTime || posts[0]?.publishedTime;
-  const lastPost = latest ? new Date(latest) : new Date();
-  const latestNote = notes[0]?.modifiedTime || notes[0]?.publishedTime;
-  const lastNote = latestNote ? new Date(latestNote) : lastPost;
+  const lastPost = lastUpdated(posts);
+  const lastNote = lastUpdated(notes);
+  const lastContent = lastUpdated([...posts, ...notes]);
 
   const base: MetadataRoute.Sitemap = [
-    { url: site, lastModified: lastPost, changeFrequency: "daily", priority: 1 },
+    { url: site, lastModified: lastContent, changeFrequency: "daily", priority: 1 },
     { url: `${site}/posts`, lastModified: lastPost, changeFrequency: "daily", priority: 0.9 },
     { url: `${site}/tags`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.6 },
     { url: `${site}/series`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.7 },
     { url: `${site}/about`, changeFrequency: "monthly", priority: 0.4 },
     { url: `${site}/links`, changeFrequency: "monthly", priority: 0.3 },
-    { url: `${site}/llms.txt`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.5 },
-    { url: `${site}/llms-full.txt`, lastModified: lastPost, changeFrequency: "weekly", priority: 0.4 },
+    { url: `${site}/llms.txt`, lastModified: lastContent, changeFrequency: "weekly", priority: 0.5 },
+    { url: `${site}/llms-full.txt`, lastModified: lastContent, changeFrequency: "weekly", priority: 0.4 },
   ];
 
   const postEntries: MetadataRoute.Sitemap = posts.map((p) => ({
     url: `${site}/p/${p.slug}`,
-    lastModified: new Date(p.modifiedTime || p.publishedTime || Date.now()),
+    lastModified: lastUpdated([p]),
     changeFrequency: "monthly",
     priority: 0.8,
     images: [p.cover ? new URL(p.cover, site).href : `${site}/og?slug=${p.slug}`],
@@ -36,10 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const topicEntries: MetadataRoute.Sitemap = getAllTopics(posts)
     .filter((t) => t.count >= MIN_INDEXABLE_POSTS)
     .map((t) => {
-      const newest = getPostsByTopic(t.slug, posts)[0];
       return {
         url: `${site}/tags/${t.slug}`,
-        lastModified: new Date(newest?.modifiedTime || newest?.publishedTime || Date.now()),
+        lastModified: lastUpdated(getPostsByTopic(t.slug, posts)),
         changeFrequency: "weekly",
         priority: 0.6,
       };
@@ -49,10 +46,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const seriesEntries: MetadataRoute.Sitemap = getAllSeries(posts)
     .filter((s) => s.parts.length > 0)
     .map((s) => {
-      const newest = [...s.parts].sort((a, b) => (b.publishedTime ?? "").localeCompare(a.publishedTime ?? ""))[0];
       return {
         url: `${site}/series/${s.slug}`,
-        lastModified: new Date(newest.modifiedTime || newest.publishedTime || Date.now()),
+        lastModified: lastUpdated(s.parts),
         changeFrequency: "weekly",
         priority: 0.7,
       };
@@ -65,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${site}/notes`, lastModified: lastNote, changeFrequency: "weekly", priority: 0.7 },
           ...notes.map((note) => ({
             url: `${site}/notes/${note.slug}`,
-            lastModified: new Date(note.modifiedTime || note.publishedTime || Date.now()),
+            lastModified: lastUpdated([note]),
             changeFrequency: "monthly" as const,
             priority: 0.7,
             images: [note.cover ? new URL(note.cover, site).href : `${site}/og?kind=note&slug=${note.slug}`],

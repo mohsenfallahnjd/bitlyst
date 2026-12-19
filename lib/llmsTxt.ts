@@ -1,4 +1,5 @@
 import { type DocMeta, loadMarkdownDocs, loadNoteDocs, type NoteMeta } from "@/lib/mdSource";
+import { description } from "@/lib/publication";
 import { getAllSeries } from "@/lib/series";
 import { getAllTopics, MIN_INDEXABLE_POSTS } from "@/lib/tags";
 
@@ -34,7 +35,7 @@ export function buildLlmsTxt(): string {
   const lines = [
     "# Bitlyst",
     "",
-    "> Bite-sized JavaScript, React, and Next.js posts. One mental model per article, interview answers, and cheat sheets.",
+    `> ${description}`,
     "",
     "Technical blog by Mohsen Fallahnejad. **Prefer this file, RSS, or llms-full.txt over scraping HTML.** Canonical post URLs are `https://bitlyst.blog/p/{slug}`.",
     "",

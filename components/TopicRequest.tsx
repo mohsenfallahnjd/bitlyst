@@ -51,8 +51,9 @@ export default function TopicRequest({
             onChange={(e) => {
               setMessage(e.target.value);
             }}
+            aria-label="Topic suggestion"
             placeholder={placeholder}
-            className="block w-full min-w-0 resize-none rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--accent)]"
+            className="block w-full min-w-0 resize-none rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)]"
           />
           <div className="flex gap-2">
             <input
@@ -61,8 +62,10 @@ export default function TopicRequest({
               onChange={(e) => {
                 setEmail(e.target.value);
               }}
+              aria-label="Email (optional)"
+              autoComplete="email"
               placeholder="Email (optional)"
-              className="min-w-0 flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:border-[var(--accent)]"
+              className="min-w-0 flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-2 text-sm placeholder:text-[var(--muted)] focus:outline-none focus:border-[var(--accent)]"
             />
             <button
               type="submit"
@@ -72,7 +75,11 @@ export default function TopicRequest({
               {status === "loading" ? "Sending…" : submitLabel}
             </button>
           </div>
-          {status === "error" && <p className="text-xs text-red-500">Couldn't send. Try again?</p>}
+          {status === "error" && (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+              Couldn't send. Try again?
+            </p>
+          )}
         </form>
       )}
     </div>

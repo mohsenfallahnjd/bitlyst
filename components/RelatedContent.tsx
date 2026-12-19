@@ -24,10 +24,7 @@ export default function RelatedContent({ relationships, compact = false }: Props
 
   return (
     <section aria-labelledby="related-content-heading" className={compact ? "mt-10 space-y-2.5" : "mt-12 space-y-3"}>
-      <h2
-        id="related-content-heading"
-        className="text-xs font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500"
-      >
+      <h2 id="related-content-heading" className="text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
         Related
       </h2>
       <ul className={compact ? "grid gap-2" : "grid gap-2.5"}>

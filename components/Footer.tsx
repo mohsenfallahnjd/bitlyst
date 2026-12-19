@@ -1,6 +1,8 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 
+import { SniplyRoundedMark } from "@/components/sniply-typography-icons/SniplyIcons";
+
 type FooterLink = {
   label: string;
   href: string;
@@ -10,7 +12,7 @@ type FooterLink = {
 
 const GROUPS: { title: string; links: FooterLink[] }[] = [
   {
-    title: "Publication",
+    title: "Explore",
     links: [
       { label: "Articles", href: "/posts" },
       { label: "Notes", href: "/notes" },
@@ -19,19 +21,21 @@ const GROUPS: { title: string; links: FooterLink[] }[] = [
     ],
   },
   {
-    title: "Site",
+    title: "More",
     links: [
       { label: "About", href: "/about" },
+      { label: "Search", href: "/search" },
       { label: "Links", href: "/links" },
       { label: "Sync devices", href: "/sync" },
     ],
   },
   {
-    title: "Feeds & Social",
+    title: "Follow",
     links: [
       // a feed file, not a page: a <Link> would prefetch it as an RSC payload
+      { label: "Newsletter", href: "/about#subscribe" },
       { label: "RSS", href: "/rss.xml", plain: true },
-      { label: "llms.txt", href: "/llms.txt", plain: true },
+
       { label: "GitHub", href: "https://github.com/mohsenfallahnjd/bitlyst", external: true },
       { label: "X", href: "https://x.com/themohsenme", external: true },
     ],
@@ -46,34 +50,37 @@ async function CopyrightYear() {
 }
 
 const linkClass =
-  "text-xs text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors";
+  "inline-flex items-center min-h-9 text-sm text-[var(--muted)] hover:text-[var(--accent)] transition-colors";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-gray-200/70 dark:border-gray-800/60 mt-24">
+    <footer className="border-t border-[var(--border)] bg-[var(--surface)] mt-12 sm:mt-20">
       <div className="container py-12 grid gap-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div className="space-y-2.5 max-w-sm">
-          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Bitlyst</p>
+          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold tracking-tight">
+            <SniplyRoundedMark size={28} />
+            Bitlyst
+          </Link>
           <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-            Engineering beyond the surface. Technical explorations on frontend architecture, JavaScript internals, and
-            software engineering. Follow via{" "}
-            <a href="/rss.xml" className="text-brand-600 dark:text-brand-400 hover:underline underline-offset-2">
-              RSS
-            </a>{" "}
-            or the newsletter.
+            A developer’s notebook on JavaScript, browsers, and the bugs that make good stories.
           </p>
-          <p className="pt-2 text-xs text-gray-400 dark:text-gray-500">
-            © <CopyrightYear /> Mohsen Fallahnejad
+          <p className="pt-2 text-xs text-[var(--muted)]">
+            © <CopyrightYear />{" "}
+            <Link href="/about" className="hover:underline">
+              Mohsen Fallahnejad
+            </Link>{" "}
+            ·{" "}
+            <a href="/llms.txt" className="hover:underline">
+              llms.txt
+            </a>
           </p>
         </div>
 
-        <nav aria-label="Footer" className="grid grid-cols-3 gap-8 sm:gap-12">
+        <nav aria-label="Footer" className="grid grid-cols-2 min-[380px]:grid-cols-3 gap-4 sm:gap-12">
           {GROUPS.map((group) => (
             <div key={group.title} className="space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-400 dark:text-gray-500">
-                {group.title}
-              </p>
-              <ul className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--muted)]">{group.title}</p>
+              <ul className="space-y-0.5">
                 {group.links.map((l) => (
                   <li key={l.label}>
                     {l.external ? (

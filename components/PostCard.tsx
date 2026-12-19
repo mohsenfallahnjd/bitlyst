@@ -21,7 +21,7 @@ export function shortDate(iso?: string) {
 
 export function PostStatsLine({ post }: { post: PostSummary }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400 dark:text-gray-500">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
       {post.publishedTime && <time dateTime={post.publishedTime}>{shortDate(post.publishedTime)}</time>}
       {post.readingTime && <span>{post.readingTime} min read</span>}
       <PostCounts slug={post.slug} />
@@ -31,21 +31,42 @@ export function PostStatsLine({ post }: { post: PostSummary }) {
 }
 
 const THUMB =
-  "mt-0.5 aspect-[3/2] w-[88px] sm:w-[120px] shrink-0 rounded-lg border border-gray-200/70 dark:border-gray-800 object-cover";
+  "mt-0.5 aspect-[3/2] w-[88px] sm:w-[144px] shrink-0 rounded-lg border border-gray-200/70 dark:border-gray-800 object-cover";
 
-export default function PostCard({ post }: { post: PostSummary }) {
+export default function PostCard({
+  post,
+  layout = "row",
+  resume = false,
+}: {
+  post: PostSummary;
+  layout?: "feature" | "row";
+  resume?: boolean;
+}) {
+  const feature = layout === "feature";
+  const coverClass = feature ? "aspect-[1200/630] w-full rounded-lg object-cover" : THUMB;
   return (
-    <article className="post-card group/card border-b border-gray-200/70 dark:border-gray-800/60 last:border-b-0">
-      <PreloadCoverLink href={`/p/${post.slug}`} cover={post.cover} className="flex items-start gap-4 py-5">
+    <article
+      className={
+        feature ? "group/card min-w-0" : "post-card group/card border-b border-[var(--border)] last:border-b-0"
+      }
+    >
+      <PreloadCoverLink
+        href={`/p/${post.slug}${resume ? "#resume" : ""}`}
+        cover={post.cover}
+        className={feature ? "flex flex-col-reverse gap-4" : "flex items-start gap-4 py-6 sm:gap-6"}
+      >
         <div className="min-w-0 flex-1">
+          {feature && <p className="mb-2 font-mono text-xs text-[var(--accent)]">#{post.tags?.[0] ?? "engineering"}</p>}
           <PostTransition slug={post.slug} part="title">
-            <h3 className="text-[15px] sm:text-base font-semibold tracking-tight leading-snug text-gray-900 dark:text-gray-100 group-hover/card:text-[var(--accent)] transition-colors">
+            <h3
+              className={`font-bold tracking-tight text-pretty group-hover/card:text-[var(--accent)] transition-colors ${feature ? "text-[1.35rem] leading-tight" : "text-base sm:text-xl leading-snug"}`}
+            >
               {post.title}
             </h3>
           </PostTransition>
-          {post.summary && (
+          {!feature && post.summary && (
             <PostTransition slug={post.slug} part="summary">
-              <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
+              <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-400 leading-relaxed hidden sm:line-clamp-2">
                 {post.summary}
               </p>
             </PostTransition>
@@ -59,13 +80,13 @@ export default function PostCard({ post }: { post: PostSummary }) {
             <Image
               src={post.cover}
               alt=""
-              width={240}
-              height={160}
-              sizes="(min-width: 640px) 120px, 88px"
-              className={`${THUMB} ${COVER_PLACEHOLDER_BG}`}
+              width={feature ? 720 : 288}
+              height={feature ? 378 : 192}
+              sizes={feature ? "(min-width: 768px) 22rem, 100vw" : "(min-width: 640px) 144px, 88px"}
+              className={`${coverClass} ${COVER_PLACEHOLDER_BG}`}
             />
           ) : (
-            <CoverArt tags={post.tags} variant="thumb" className={THUMB} />
+            <CoverArt tags={post.tags} variant={feature ? "hero" : "thumb"} className={coverClass} />
           )}
         </PostTransition>
       </PreloadCoverLink>

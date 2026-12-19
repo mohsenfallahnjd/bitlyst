@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { scrollToArticleProgress } from "@/lib/articleScroll";
-import { resumeProgress, useReader } from "@/lib/reader";
+import { readingPosition, readState, resumeProgress, useReader } from "@/lib/reader";
 
 function sessionKey(slug: string) {
   return `bitlyst:resume-dismiss:${slug}`;
@@ -13,6 +13,20 @@ export default function ResumeReading({ slug }: { slug: string }) {
   const reader = useReader();
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (window.location.hash !== "#resume") {
+      return;
+    }
+    const position = readingPosition(readState().history[slug]);
+    if (position === null) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      scrollToArticleProgress(position, "instant");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [slug]);
 
   useEffect(() => {
     if (!reader) {
@@ -64,7 +78,7 @@ export default function ResumeReading({ slug }: { slug: string }) {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-40 flex justify-center px-4 pointer-events-none"
+      className="fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex justify-center px-4 pointer-events-none"
     >
       <div className="pointer-events-auto flex max-w-md flex-wrap items-center justify-center gap-2 rounded-full border border-gray-200/80 bg-white/95 px-4 py-2 text-sm shadow-lg shadow-black/10 backdrop-blur-md dark:border-gray-700/80 dark:bg-gray-900/95">
         <span className="text-gray-700 dark:text-gray-200">

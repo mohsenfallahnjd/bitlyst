@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { READ_THRESHOLD, useReader } from "@/lib/reader";
+import { READ_THRESHOLD, readingPosition, useReader } from "@/lib/reader";
 
 /** Personal progress through a series + a "start / continue" button. */
 export default function SeriesProgress({
@@ -43,15 +43,13 @@ export default function SeriesProgress({
       {bar}
       {nextPart ? (
         <Link
-          href={`/p/${nextPart.slug}`}
-          className="inline-flex items-center gap-2 rounded-lg bg-gray-900 dark:bg-gray-100 px-4 py-2 text-sm font-medium text-white dark:text-gray-900 hover:opacity-90 transition-opacity"
+          href={`/p/${nextPart.slug}${readingPosition(reader?.history[nextPart.slug]) !== null ? "#resume" : ""}`}
+          className="primary-action inline-flex items-center"
         >
-          {started ? "Continue" : "Start reading"}: Part {parts.indexOf(nextPart) + 1} →
+          {started ? "Continue" : "Start reading"} · Part {parts.indexOf(nextPart) + 1} →
         </Link>
       ) : (
-        <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-          You&apos;ve read every part so far 🎉 New ones are on the way.
-        </p>
+        <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">You’re all caught up 🎉</p>
       )}
     </div>
   );
