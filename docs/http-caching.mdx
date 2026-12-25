@@ -1,0 +1,62 @@
+---
+title: "HTTP Caching Explained With a Café Menu"
+summary: "A browser can reuse a saved menu while it’s fresh. Once it gets too old, the browser can ask whether anything changed before downloading it again."
+publishedTime: "2026-12-25"
+publishOrder: 3
+level: "beginner"
+series: "nextjs-field-notes"
+seriesOrder: 7
+cover: "/assets/http-caching-cover.jpg"
+coverAlt: "AI-generated illustration. A clock beside a café menu shows how long the browser can trust its copy."
+tags: ["http", "caching", "browser", "performance"]
+---
+
+At 9:00 you open a café’s menu. At 9:02 the café raises the price of a latte. At 9:03 you open the menu again and still see the old price.
+
+How could the browser know the price changed if it never asked?
+
+## Who decided the menu was fresh?
+
+When the café first sent the menu, it included two instructions in the HTTP response headers.
+
+```http
+Cache-Control: max-age=300
+ETag: "menu-7"
+```
+
+`max-age=300` lets the browser reuse the response while it’s less than 300 seconds old. The browser keeps a local copy in its **cache**. The `ETag` is a label for that version of the menu.
+
+At 9:03 the app requests the same menu again. The saved copy is only three minutes old, so the browser can serve it without contacting the café.
+
+**Fresh means the browser has permission to reuse the copy.** The café could have changed every price in the meantime.
+
+## What happens at 9:05?
+
+Nothing happens just because five minutes have passed. The browser waits until the app needs the menu again.
+
+At 9:06 the app asks for the menu. This time the browser sends its version label along with the request.
+
+```http
+GET /menu.json HTTP/1.1
+Host: cafe.example
+If-None-Match: "menu-7"
+```
+
+In plain English, “I have menu 7. Send me the menu if yours is different.”
+
+The price changed, so the server sends `200 OK`, the new menu and a new label, `"menu-8"`. Now you see the higher price.
+
+If the label still matched, the server would reply `304 Not Modified` with no menu in the response body. The browser would use its saved copy.
+
+**A fresh copy saves a request. A matching label saves the download.**
+
+## What if the café changes the price again?
+
+The new menu arrived at 9:06 with the same five-minute rule. The café changes the price at 9:07. The app asks for the menu at 9:08 and again at 9:12. When will you see the new price?
+
+<details>
+<summary>Check your answer</summary>
+
+At 9:12. At 9:08 the browser still trusts menu 8. At 9:12 it sends the label for menu 8 to the server. The price changed, so the server returns the updated menu with `200 OK`.
+
+</details>

@@ -1,0 +1,69 @@
+---
+title: "Why Git Status Shows the Same File Twice"
+summary: "git add takes a snapshot of your file. If you edit it again, Git can have one change ready to commit and another still waiting."
+publishedTime: "2026-12-25"
+publishOrder: 2
+level: "beginner"
+cover: "/assets/git-add-cover.jpg"
+coverAlt: "AI-generated illustration. The sun has risen, but the photo still shows the mountain before sunrise."
+tags: ["git", "version-control", "basics"]
+---
+
+You run `git status` and see the same file under two headings.
+
+```text
+Changes to be committed:
+    modified:   button.txt
+
+Changes not staged for commit:
+    modified:   button.txt
+```
+
+If you commit now, which version will your teammate get?
+
+## Follow one button label
+
+The last commit says **Save**. You change the label to **Save changes**, save the file, and run this command.
+
+```bash
+git add button.txt
+```
+
+Git puts a copy of that version in the **staging area**. That's where Git prepares the next commit.
+
+Then you realize the button only saves a draft. You change the label to **Save draft** and save the file again.
+
+Think of taking a photo just before sunrise. The sun comes up, but the photo stays the same. Your file changed. The staged copy still says **Save changes**.
+
+## Why does Git list it twice?
+
+Each heading answers a different question about the same file.
+
+| What changed? | Before | After |
+| --- | --- | --- |
+| What did you stage? | Save | Save changes |
+| What did you edit since then? | Save changes | Save draft |
+
+A plain `git commit` uses the staged copy. Your teammate gets **Save changes** when they pull that commit. **Save draft** stays on your computer.
+
+To include the latest wording, take a fresh snapshot and check it before committing.
+
+```bash
+git add button.txt
+git diff --staged
+```
+
+The second command compares the last commit with what's ready to go. You should see the label change directly from **Save** to **Save draft**.
+
+## What if you change your mind?
+
+You’ve staged **Save draft**. Now you type **Save** again and save the file without running `git add`.
+
+The file matches the last commit. Would a plain `git commit` still have anything to record? Explain why before you check.
+
+<details>
+<summary>Check your answer</summary>
+
+Yes. The last snapshot you took still says **Save draft**, so that's what Git will commit. Typing **Save** changed only the file on your computer. Run `git add button.txt` again before committing and the staged copy will match the last commit too.
+
+</details>

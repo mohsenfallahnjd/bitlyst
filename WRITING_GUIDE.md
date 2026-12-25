@@ -2,29 +2,35 @@
 
 Bitlyst exists for one reason: **make technical ideas simple enough to remember and explain.** After reading a post, someone should be able to explain the idea to a teammate, and answer it in an interview, without opening the post again.
 
-The model posts are the early ones: [Docker in 2 minutes](docs/docker-in-2-minutes.mdx), [SOLID Principles](docs/solid-principles.mdx). They are short, have one clear picture, and end with something you can memorize.
+Use [the prototype chain](docs/javascript-prototype-chain.mdx) and [await](docs/async-await-not-parallel.mdx) as examples.
 
-> **The test:** can a reader close the tab and explain it in 30 seconds? If not, the post isn't done.
+## 1. Teach one idea through one example
 
----
+Before drafting, finish this sentence in plain words. **“This happened because …”** If you need two unrelated answers, split the post.
 
-## 1. The shape of a post
+1. Give the answer in the summary. It's visible above the body. Start the body with a tiny example and a question about its result.
+2. Walk through the example in order. At each step, tell the reader what changed and why the next step follows. Name the technical term once the reader has seen what it means.
+3. Change one thing. Show the fix or consequence and point to the exact step that changed. Keep any condition needed to use the advice safely here.
+4. Let the reader teach it back. Change one detail again and ask them to predict the result and explain why. Put a short answer behind a disclosure so they can try first.
 
-| Part | What it does | Length |
-|------|--------------|--------|
-| **1. Hook** | One concrete moment: a weird output, a bug, a question people get asked. No "In this post we will…". | 1–3 lines |
-| **2. The mental model** | The whole idea in one picture: an analogy or one plain sentence. This is the line people remember. | 1–3 sentences |
-| **3. How it works** | The idea unpacked in small steps, plain words first, jargon second. Minimal code. | the core |
-| **4. In practice** | When it matters, what to do, before → after. Include the honest stakes: how often you'll actually hit it. | short |
-| **5. Say it in an interview** | A 2–4 sentence answer you could say out loud. Put it in a pull quote. | 2–4 sentences |
-| **6. Cheat sheet** | A small table or 3–5 bullet TL;DR: the facts to remember. | short |
-| **7. Going deeper** *(optional, `<DeepDive>`)* | For readers who want the internals: full measurements and method, edge cases, caveats, further reading. | any |
+These are writing moves. Use headings that fit the reader's actual questions. Skip word targets, repeated summaries and scripted interview answers.
 
-**Length:** aim for 400–800 words for parts 1–6. If the core goes past ~900 words, it probably holds two ideas: split it, or make it a series part. "Going deeper" doesn't count toward the limit.
+```mdx
+## What happens if you delete the property?
+
+Where will JavaScript find the method now? Explain the search to a teammate.
+
+<details>
+<summary>Check your answer</summary>
+
+Removing the array's own property lets the search reach the shared method again.
+
+</details>
+```
 
 ### The "Going deeper" section
 
-- Always the last section, after the TL;DR, wrapped in `<DeepDive>` (see `components/DeepDive.tsx`). The component draws the separate panel, the "Advanced · optional" label, the `Going deeper` heading and the "this is optional" line, so don't write those yourself, and don't put a `---` before it. Leave blank lines around the content:
+- Always the last section, after the practice question, wrapped in `<DeepDive>` (see `components/DeepDive.tsx`). The component draws the separate panel, the "Advanced · optional" label, the `Going deeper` heading and the "this is optional" line, so don't write those yourself, and don't put a `---` before it. Leave blank lines around the content:
   ```mdx
   <DeepDive>
 
@@ -34,7 +40,7 @@ The model posts are the early ones: [Docker in 2 minutes](docs/docker-in-2-minut
   </DeepDive>
   ```
 - Split into `###` subsections that each stand alone: full benchmark tables and how they were measured, edge cases and traps, what isn't proven, further reading.
-- The core never depends on it. A reader who stops at the TL;DR must not miss anything they need.
+- The core never depends on it. A reader who stops after the example must not miss anything they need.
 - Add it only when there's real depth worth reading. Beginner posts usually skip it.
 - This is where long tables, exact flags, engine details and honest caveats go, so the core can stay simple.
 
@@ -46,8 +52,8 @@ The model posts are the early ones: [Docker in 2 minutes](docs/docker-in-2-minut
 
 1. **One mental model per post.** Find the picture first, write second. Good examples: "an image is the recipe, a container is the dish"; "a hidden class is a seating chart for an object". If you can't find one sentence for the idea, the topic is too big.
 2. **Plain words before jargon.** "JavaScript turns both numbers into text and compares them letter by letter", *then* "lexicographic order". Every term gets a one-line meaning the first time.
-3. **Use the same picture all the way through.** If the hook uses a seating chart, the explanation and the cheat sheet use it too. Don't switch analogies halfway.
-4. **Fewer facts, said twice.** It's better to teach three things well than ten things once. The key fact can appear in the mental model, the interview answer *and* the cheat sheet. Repetition is how people remember.
+3. **Use the same picture all the way through.** If the hook uses a seating chart, the explanation and practice question use it too. Don't switch analogies halfway.
+4. **Test understanding.** A reader who remembers the output should still need to reason through the new example.
 5. **Numbers only when they are the point.** One measured number that shows the effect ("about 2× slower") beats a table of ten rows. Full benchmark tables belong in "Going deeper", not the core of the post.
 6. **Write for intermediate devs.** Assume they know the language, not engine internals. Even an "advanced" topic should read as easy.
 
@@ -73,14 +79,14 @@ Let the funny part come from the situation. A button that says "Almost there" fo
 - **Headings:** plain words that say what the section teaches ("How V8 reads a property", not "Chapter 3"). No emoji. `##` for parts, `###` rarely.
 - **Emoji:** at most one or two per post, in the body. Never in headings.
 - **Bold:** the one thing per paragraph you'd underline. If everything is bold, nothing is.
-- **Pull quotes (`>`):** the interview answer, plus at most one other line.
-- **Tables:** for comparisons and cheat sheets. Keep them under ~6 rows.
+- **Pull quotes (`>`):** use sparingly for a memorable line.
+- **Tables:** for comparisons. Keep them under ~6 rows.
 - **Code:** the smallest snippet that shows the behavior, with the surprising output in a comment on the same line:
   ```js
   [10, 9, 1].sort(); // [1, 10, 9]  ← surprise
   ```
 - **Diagrams (optional):** only when a mechanism or timeline is faster to see than to read. Use `<FlowDiagram>` for "what happens, in order" and `<ParallelFlow>` for "what happens over time". Every diagram gets a `title`, and `notes` when a step isn't obvious. If a list next to it says the same thing, cut the diagram.
-- **Images:** every post has at least one image besides the cover. Use free-to-use photos (check the license) or AI-generated art, and never pass off an illustration as a real screenshot. Save in `public/assets/` as `<post-topic>-<name>.jpg`, about 1200px wide: `![Photo: name on Pexels](/assets/file.jpg)`.
+- **Images:** add an image beyond the cover only when it helps explain a step. Use free-to-use photos (check the license) or AI-generated art, and never pass off an illustration as a real screenshot. Save in `public/assets/` as `<post-topic>-<name>.jpg`, about 1200px wide: `![Photo: name on Pexels](/assets/file.jpg)`.
 - **Image captions:** alt text shows as the caption. Use it for the credit or for a point the image can't make alone. Don't describe the image.
 - **Cover image (every post):** `cover: /assets/<post-topic>-cover.jpg` in frontmatter. It's the hero image, card thumbnail and share image. Don't repeat it in the body. Same template for every post:
   - **Style:** flat editorial AI illustration with light grain. No stock photos, no text, no logos.
@@ -127,7 +133,7 @@ seriesOrder: 1
 - **Under the Benchmark** — performance ideas made simple. Each part: one mental model of what the engine or hardware does, one measured number that proves it, and when it actually matters.
 - **Book Bites** — one brief per software book: the 3–5 ideas worth keeping and how to use them. Briefs have their own shape and copyright rules: follow [BOOK_BRIEF_GUIDE.md](BOOK_BRIEF_GUIDE.md).
 - **Common Mistakes** — one bug pattern per post: what you wrote, what actually runs, and the habit that prevents it.
-- **Engineering** — system-design staples in plain words: the mental model, when it matters, and the interview answer.
+- **Engineering** — system-design staples in plain words: the mental model, when it matters, and a worked example.
 - **Behind the Scenes** — how modern dev tools, bundlers, runtimes, and frameworks actually work under the hood.
 
 When a part is published, remove its title from `upcoming` in `lib/series.ts`.
@@ -136,7 +142,7 @@ When a part is published, remove its title from `upcoming` in `lib/series.ts`.
 
 ## 7. Articles (soft-skill and opinion posts)
 
-Career, teamwork and opinion posts (for example `ai-is-your-junior-developer.mdx`, `feedback-with-evidence-not-drama.mdx`) are **articles**, not concept posts. They don't need the mental-model / interview / cheat-sheet shape or the length limit. Voice, honesty, image, cover and caption rules still apply.
+Career, teamwork and opinion posts (for example `ai-is-your-junior-developer.mdx`, `feedback-with-evidence-not-drama.mdx`) are **articles**, not concept posts. They don't need a practice question. Voice, honesty, image, cover and caption rules still apply.
 
 ---
 
@@ -144,17 +150,17 @@ Career, teamwork and opinion posts (for example `ai-is-your-junior-developer.mdx
 
 - [ ] The mental model is stated in 1–3 sentences near the top.
 - [ ] A reader could explain the idea in 30 seconds after reading.
-- [ ] One concept only; roughly 400–800 words before "Going deeper".
+- [ ] One concept only; one example the reader can follow from start to finish.
 - [ ] Deep details (full tables, flags, internals, caveats) are in an optional `<DeepDive>` at the end, and the core makes sense without it.
 - [ ] Every term is explained in plain words the first time.
 - [ ] It reads friendly and conversational, the way you'd explain it to a friend, not like a textbook.
-- [ ] Ends with "Say it in an interview" (pull quote) and a cheat sheet / TL;DR.
+- [ ] The reader can predict a changed example and explain why before opening the answer.
 - [ ] Numbers are measured or sourced, and only the ones that make the point.
 - [ ] Anything told as "I" really happened; made-up scenarios use "picture…" / "you".
 - [ ] No emoji in headings; ≤2 emoji total.
 - [ ] Code snippets are minimal and show the surprising output.
 - [ ] Any diagram earns its place and has a `title`.
-- [ ] Cover follows the template; post has at least one more image with a useful caption.
+- [ ] Cover follows the template; any extra image teaches a step and has a useful caption.
 - [ ] Title starts with the searched phrase, under ~55 characters. Story-hook titles have a `seoTitle`.
 - [ ] Optionally set `discussionPrompt` to one question a reader can answer from experience. For example, `discussionPrompt: "What worked on your machine and broke everywhere else?"` The comment section uses a default question when omitted.
 - [ ] Frontmatter: `title`, `summary`, `publishedTime`, `level` (use `postType: "news"` for announcements or `postType: "article"` for essays instead of `level`), `tags` (+ `series`, `seriesOrder`; + `publishOrder` if another post shares the date, higher shows first and the newest written gets the highest; + `cover`, `coverAlt`).

@@ -1,0 +1,65 @@
+---
+title: "List Virtualization With 10,000 Orders"
+summary: "Give the scrollbar space for every row, then draw only the rows near the screen. As you scroll, the browser swaps which orders appear in that space."
+publishedTime: "2026-12-25"
+publishOrder: 5
+level: "intermediate"
+series: "under-the-benchmark"
+seriesOrder: 9
+cover: "/assets/list-virtualization-cover.jpg"
+coverAlt: "AI-generated illustration. A narrow frame reveals a few rows of a long order history."
+tags: ["frontend", "performance", "javascript", "dom"]
+---
+
+A café has 10,000 past orders. The manager drags the scrollbar about halfway down and sees order 5,001.
+
+How did the browser get there if the page only contains 20 order rows?
+
+## Give the scrollbar the full height
+
+Each row is 40 pixels tall. A panel 400 pixels tall fits ten complete rows.
+
+Inside that panel, put one empty container as tall as all 10,000 rows combined. That’s **400,000 pixels**. The browser now knows how far it can scroll, even before you put a single order inside.
+
+## Which rows go inside?
+
+Say you scroll down 4,000 pixels. Divide by 40 and you’ve passed exactly 100 orders. The first visible order is 101.
+
+Place order 101 at its usual position, 4,000 pixels from the top of the container. Put order 102 at 4,040 pixels, and keep going until the panel is full.
+
+Drawing only this moving slice of the list is called **virtualization**.
+
+To give the next scroll a head start, draw five extra rows on each side. Those extra rows are called **overscan**.
+
+```text
+ 96–100   Waiting above
+101–110   Visible
+111–115   Waiting below
+```
+
+Scroll down one row. Order 96 drops out, order 116 comes in, and order 102 is now at the top of the screen.
+
+## What did we actually save?
+
+In a Chrome test, we loaded the same 10,000 orders and counted the row elements attached to the page with `list.childElementCount`.
+
+| At 4,000 pixels down | All rows | Virtualized |
+| --- | ---: | ---: |
+| Rows on screen | 10 | 10 |
+| Row elements on the page | 10,000 | 20 |
+| Scroll height in pixels | 400,000 | 400,000 |
+
+That’s fewer elements for the browser to manage. We still loaded all 10,000 records. If downloading them is the slow part, fetch the data in smaller batches too.
+
+There’s a tradeoff. The browser’s Find command can miss orders outside the rendered slice. Give the manager a search box that checks the full order history.
+
+## How many rows do you need at the very top?
+
+You scroll back to the first order. Ten rows fit on screen and the buffer is still five rows on each side. How many row elements should you find now?
+
+<details>
+<summary>Check your answer</summary>
+
+**15.** Orders 1–10 fill the panel and 11–15 wait below. There’s nothing above order 1. The scrollbar still represents all 10,000 orders.
+
+</details>

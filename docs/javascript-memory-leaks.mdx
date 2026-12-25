@@ -1,0 +1,134 @@
+---
+title: "JavaScript Memory Leaks in Next.js and Kubernetes"
+summary: "A request can finish while its data stays in memory. Follow one forgotten receipt from a JavaScript Map to a Next.js container that keeps restarting."
+publishedTime: "2026-12-25"
+publishOrder: 6
+level: "intermediate"
+series: "under-the-benchmark"
+seriesOrder: 10
+cover: "/assets/javascript-memory-leaks-cover.jpg"
+coverAlt: "AI-generated illustration. A clip holds every receipt in the box long after the orders are finished."
+tags: ["javascript", "nextjs", "nodejs", "kubernetes", "memory", "performance"]
+references:
+  - label: "Node.js process memory measurements"
+    url: "https://nodejs.org/api/process.html#processmemoryusage"
+  - label: "Kubernetes container memory limits and OOMKilled"
+    url: "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
+  - label: "Node.js heap snapshot precautions"
+    url: "https://nodejs.org/en/learn/diagnostics/memory/using-heap-snapshot"
+---
+
+The café closes at six. Every order is complete. Nobody is using the site. Why is the Next.js server still holding all 3,000 receipts?
+
+## Find the line that keeps the receipt
+
+Picture a Next.js route that builds a receipt for each order. Someone adds a cache so a second download will be faster.
+
+```js
+// app/api/receipt/route.js
+const receipts = new Map();
+
+export async function GET(request) {
+  const order = await getAuthorizedOrder(request);
+  if (!receipts.has(order.id)) {
+    receipts.set(order.id, buildReceipt(order));
+  }
+  return Response.json(receipts.get(order.id));
+}
+```
+
+Look at where `new Map()` runs. It’s **outside the request handler**. The same Node.js process can reuse that map across thousands of requests.
+
+Sending the response finishes the request. It leaves the receipt in the map. Every new order adds another entry, and nothing removes the old ones.
+
+The [garbage collector](/p/how-garbage-collection-works) can free objects the program can no longer reach. Here it can still follow a path from the loaded module to the map to every receipt.
+
+**A leak happens when your program keeps holding something after it’s done using it.**
+
+If customers download each receipt once, remove the map and return `Response.json(buildReceipt(order))` directly. If repeat downloads matter, give the cache a size budget and evict old entries when it fills.
+
+## How much difference can one map make?
+
+In a local Node.js 22.18 test, we used an array of 1,000 numbers for each pretend receipt. We ran garbage collection before each reading and measured the JavaScript heap, the memory where these arrays live.
+
+| Receipts in the map | Heap used |
+| --- | ---: |
+| 0 | 3.5 MiB |
+| 1,000 | 11.3 MiB |
+| 2,000 | 19.0 MiB |
+| 3,000 | 26.8 MiB |
+| After clearing the map | 3.6 MiB |
+
+Garbage collection ran every time. **What changed in the last row was whether the map still held the arrays.**
+
+<details>
+<summary>Run the experiment locally</summary>
+
+Save this as `receipts.cjs` and run `node --expose-gc receipts.cjs`. Your numbers will vary. This isolates the map in Node.js without running Next.js or Kubernetes.
+
+```js
+const receipts = new Map();
+
+function measure() {
+  global.gc();
+  const mib = process.memoryUsage().heapUsed / 1024 ** 2;
+  console.log(receipts.size, mib.toFixed(1));
+}
+
+measure();
+for (let id = 1; id <= 3000; id++) {
+  receipts.set(id, new Array(1000).fill(id));
+  if (id % 1000 === 0) measure();
+}
+receipts.clear();
+measure();
+```
+
+Forcing collection here makes the readings easier to compare. It can’t free an array the map still holds.
+
+</details>
+
+## Why does the pod keep restarting?
+
+A Kubernetes pod runs one or more containers. Imagine our Next.js server runs in one container with a 512 MiB memory limit.
+
+As the map grows, Node can spend more time checking which objects it can free. Requests may slow down. If the container exceeds its limit and the system runs out of memory available to it, the kernel can kill the process. Requests in progress can fail.
+
+Kubernetes can restart the container **inside the same pod**. The new process starts with an empty map. Memory drops, traffic fills the map again, and the cycle repeats.
+
+Check the affected container with `kubectl describe pod <pod-name>`. Look for `OOMKilled` in its last termination reason and check the restart count. That tells you it ran out of memory. A single huge export could do that too.
+
+## What else can hold memory?
+
+Start with one question. **When the work ends, what still points to its data?**
+
+| What stays alive? | What to check |
+| --- | --- |
+| A [timer](/p/nextjs-ssr-memory-leak-timer) | Does its callback still hold the request? Cancel it when the work ends. |
+| An event listener | Does each visit add another handler? Remove it when the component unmounts. |
+| A detached page element | Does an array still hold the removed element? Drop that reference. |
+| A live connection | When a client disconnects, stop its subscriptions and release its queued messages. |
+| A growing job queue | Are jobs arriving faster than workers finish them? Limit the backlog and slow intake. |
+
+A callback can keep using variables from the function that created it. That’s a **closure**. A tiny listener can hold a whole receipt this way.
+
+Location matters. A React effect that leaves a listener on `window` consumes memory in the visitor’s tab. A listener attached to a shared server object consumes memory in the Node process.
+
+## How do you know the fix worked?
+
+Repeat the same workload in a test environment. Let requests finish between batches. Compare the low points after garbage collection and count the objects you suspect, such as `receipts.size`.
+
+If the heap settles but the container keeps growing, look beyond JavaScript objects. Node’s `process.memoryUsage()` reports `rss` for resident process memory and `arrayBuffers` for storage including Node buffers. Large file downloads can grow those numbers while the heap looks steady.
+
+A heap snapshot can show the chain keeping an object alive. Use a disposable replica with room to spare. Taking a snapshot pauses the process and can roughly double heap memory use.
+
+## Would more memory fix this café?
+
+You double the container limit. The server lasts longer, but every new order still adds a receipt. What would you expect to happen next?
+
+<details>
+<summary>Check your answer</summary>
+
+The map keeps growing. More space buys time. Removing the unnecessary cache or limiting its size changes how many receipts can stay alive. Repeat the test with new order IDs and check that the count stops climbing.
+
+</details>

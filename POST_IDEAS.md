@@ -9,12 +9,6 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 - [ ] **Deoptimization: why V8 throws away your fast code** — `under-the-benchmark`
   - Model: the optimizer made a bet about your types and lost.
   - Why: sequel to the hidden-classes and V8 tiers posts.
-- [ ] **HTTP caching: `Cache-Control`, `ETag` and `304`** — `nextjs-field-notes`
-  - Model: the browser asks "still fresh?" before downloading again.
-  - Why: completes `cdn-explained-nextjs` and the Next.js caching posts.
-- [ ] **JavaScript memory leaks: the four usual suspects** — `under-the-benchmark`
-  - Model: a leak is not lost memory, it is memory something still points at (timers, listeners, closures, caches).
-  - Why: direct sequel to `how-garbage-collection-works`.
 - [ ] **WeakMap and WeakRef: references that don't keep things alive** — `under-the-benchmark`
   - Model: a sticky note on an object instead of a rope tied to it.
   - Why: short follow-up to the GC posts, and the fix for the cache leak in the memory-leaks post.
@@ -27,12 +21,6 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 - [ ] **`==` vs `===`: the coercion rules in one table** — `js-plot-twists`
   - Model: `==` converts first, then compares; `===` refuses to convert.
   - Why: joins the plot-twists posts next to `javascript-map-parseint` and the sort post.
-- [ ] **WebSockets vs SSE vs polling: three ways to get live data** — `engineering`
-  - Model: polling is asking "anything new?" on repeat, SSE is a radio broadcast, a WebSocket is a phone call.
-  - Why: system-design interview staple; pairs with `broadcastchannel-api`.
-- [ ] **List virtualization: render 10,000 rows by rendering 20** — `under-the-benchmark`
-  - Model: a window sliding over a long scroll; only what is in the window exists in the DOM.
-  - Why: practical performance post with real measurements.
 
 ### Common mistakes (`common-mistakes`)
 
@@ -92,6 +80,19 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 - [ ] **The Staff Engineer's Path** (Tanya Reilly): what "senior" means beyond code; pairs with the soft-skill articles.
 
 ## Writing
+
+- [ ] **JavaScript memory leaks: from Next.js requests to Kubernetes pods** — `under-the-benchmark`
+  - Model: a leak is not lost memory, it is memory something still points at (timers, listeners, closures, caches).
+  - Why: direct sequel to `how-garbage-collection-works`.
+- [ ] **HTTP caching: `Cache-Control`, `ETag` and `304`** — `nextjs-field-notes`
+  - Model: the browser asks "still fresh?" before downloading again.
+  - Why: completes `cdn-explained-nextjs` and the Next.js caching posts.
+- [ ] **WebSockets vs SSE vs polling: three ways to get live data** — `engineering`
+  - Model: polling is asking "anything new?" on repeat, SSE is a radio broadcast, a WebSocket is a phone call.
+  - Why: system-design interview staple; pairs with `broadcastchannel-api`.
+- [ ] **List virtualization: render 10,000 rows by rendering 20** — `under-the-benchmark`
+  - Model: a window sliding over a long scroll; only what is in the window exists in the DOM.
+  - Why: practical performance post with real measurements.
 
 - [ ] **The prototype chain in 2 minutes** — —
   - Model: why `[].map` exists when you never wrote it. Lookups walk up a chain of parents.

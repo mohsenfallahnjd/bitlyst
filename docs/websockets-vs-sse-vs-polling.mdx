@@ -1,0 +1,68 @@
+---
+title: "WebSockets vs SSE vs Polling"
+summary: "Polling asks for updates on a schedule. SSE lets the server send updates as they happen. WebSockets let both sides send messages over the same open connection."
+publishedTime: "2026-12-25"
+publishOrder: 4
+level: "beginner"
+series: "engineering"
+seriesOrder: 4
+cover: "/assets/websockets-vs-sse-vs-polling-cover.jpg"
+coverAlt: "AI-generated illustration. Two radios can each send and receive messages over a shared channel."
+tags: ["websockets", "sse", "polling", "system-design"]
+---
+
+You order a latte. The café marks it ready at 10:01:02. Your phone still says **Preparing**.
+
+What has to happen for that word to change?
+
+## Polling waits for the next question
+
+Your phone asks the server for the order status every ten seconds.
+
+```text
+10:01:00   Phone asks     Preparing
+10:01:02   Barista marks the latte ready
+10:01:10   Phone asks     Ready
+```
+
+Those eight seconds came from the schedule. Even with a perfect network, the phone had no reason to ask sooner.
+
+That’s **polling**. For a latte, eight seconds might be fine. You can use an ordinary HTTP request and stop checking once the order is ready.
+
+## SSE lets the café speak up
+
+What if the phone could ask once and keep listening?
+
+With **Server-Sent Events (SSE)**, the browser opens an HTTP request and the server keeps the response open. It can send several updates through that one response.
+
+```js
+const order = new EventSource("/orders/42/events");
+
+order.onmessage = event => {
+  statusLabel.textContent = event.data;
+  if (event.data === "Ready") order.close();
+};
+```
+
+At 10:01:02 the server can send “Ready” straight away. The next ten-second check disappears.
+
+Messages on this stream travel from the café to the phone. You can still send an ordinary HTTP request to cancel the order.
+
+## When would a WebSocket help?
+
+Now imagine the café has a shared order board. Two baristas drag tickets around and each sees the other’s cursor move.
+
+Both browsers frequently send their own cursor positions and receive the other person’s. A **WebSocket** lets each browser do both over one open connection to the server.
+
+For the pickup screen, I'd keep polling if a small delay is fine. I'd use SSE if customers need prompt updates. The shared board gives me a reason to use WebSockets.
+
+## Does a button change the answer?
+
+You add an “I’m here” button to the SSE pickup screen. A teammate says the app now sends data both ways, so you need WebSockets. Do you?
+
+<details>
+<summary>Check your answer</summary>
+
+No. Send one HTTP request when the customer taps the button. Keep listening for “Ready” over SSE. The button adds one occasional message, while the baristas’ cursors send a stream of them.
+
+</details>

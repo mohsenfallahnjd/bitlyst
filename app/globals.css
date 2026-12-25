@@ -226,6 +226,94 @@ pre code.hljs {
   margin: 0.25em 0;
 }
 
+/* Native disclosures in article MDX */
+.post-prose details {
+  --inset: clamp(1rem, 4vw, 1.5rem);
+  margin-block: 1.5rem;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.post-prose details[open] {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.post-prose details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem var(--inset);
+  color: var(--fg);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  list-style: none;
+}
+.post-prose summary::-webkit-details-marker {
+  display: none;
+}
+.post-prose details[open] > summary {
+  background: var(--accent-soft);
+}
+@media (hover: hover) {
+  .post-prose details > summary:hover {
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+  }
+}
+.post-prose summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: var(--radius-lg);
+}
+.post-prose details > :not(summary) {
+  margin-inline: var(--inset);
+}
+.post-prose details > summary + * {
+  margin-top: 1rem;
+}
+.post-prose details > :last-child:not(summary) {
+  margin-bottom: 1.25rem;
+}
+.post-prose summary::after {
+  content: "";
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin: 0 0.25rem 0.25rem auto;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.post-prose details[open] > summary::after {
+  transform: translateY(0.25rem) rotate(225deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-prose summary {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .post-prose summary::after {
+    transition: transform 220ms ease;
+  }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .post-prose details::details-content {
+      interpolate-size: allow-keywords;
+      display: flow-root;
+      overflow: clip;
+      height: 0;
+      transition:
+        height 220ms ease,
+        content-visibility 220ms allow-discrete;
+    }
+    .post-prose details[open]::details-content {
+      height: auto;
+    }
+  }
+}
+
 .heading-anchor {
   opacity: 0;
   margin-left: 0.4em;
