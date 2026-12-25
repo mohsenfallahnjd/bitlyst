@@ -9,9 +9,6 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 - [ ] **Deoptimization: why V8 throws away your fast code** — `under-the-benchmark`
   - Model: the optimizer made a bet about your types and lost.
   - Why: sequel to the hidden-classes and V8 tiers posts.
-- [ ] **The prototype chain in 2 minutes** — —
-  - Model: why `[].map` exists when you never wrote it. Lookups walk up a chain of parents.
-  - Why: classic interview question. Pairs with `javascript-classes-are-functions`.
 - [ ] **HTTP caching: `Cache-Control`, `ETag` and `304`** — `nextjs-field-notes`
   - Model: the browser asks "still fresh?" before downloading again.
   - Why: completes `cdn-explained-nextjs` and the Next.js caching posts.
@@ -95,6 +92,10 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 - [ ] **The Staff Engineer's Path** (Tanya Reilly): what "senior" means beyond code; pairs with the soft-skill articles.
 
 ## Writing
+
+- [ ] **The prototype chain in 2 minutes** — —
+  - Model: why `[].map` exists when you never wrote it. Lookups walk up a chain of parents.
+  - Why: classic interview question. Pairs with `javascript-classes-are-functions`.
 
 ## Published
 

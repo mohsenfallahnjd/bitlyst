@@ -1,0 +1,96 @@
+---
+title: "JavaScript Prototype Chain in 2 Minutes"
+summary: "Where does [].map come from? Follow the JavaScript prototype chain and see how one line can hide an inherited method."
+publishedTime: "2026-12-25"
+level: "beginner"
+cover: "/assets/prototype-chain-cover.jpg"
+coverAlt: "AI-generated illustration. JavaScript follows the links until it finds the first matching property."
+tags: ["javascript", "prototypes", "arrays", "interview"]
+---
+
+An empty array has a working `map` method. Ask the array if it owns that method and you get a curious answer.
+
+```js
+const items = [];
+
+typeof items.map; // "function"
+Object.hasOwn(items, "map"); // false
+"map" in items; // true
+```
+
+That gap between `false` and `true` is where the **JavaScript prototype chain** comes in.
+
+Picture a row of drawers. You open the nearest one first. If the label you're looking for is missing, you try the next drawer. **The first matching label ends the search**, even if the drawer is empty.
+
+## Where does map live?
+
+Each ordinary object has a link to another object, called its **prototype**, or to `null`, which marks the end of the chain. You can follow one link yourself with `Object.getPrototypeOf`.
+
+```js
+const next = Object.getPrototypeOf(items);
+
+next === Array.prototype; // true
+Object.hasOwn(next, "map"); // true
+items.map === Array.prototype.map; // true
+```
+
+So when you read `items.map`, JavaScript checks the array, follows one link and finds the function on `Array.prototype`. That's what it means to **inherit** a method.
+
+Create a second array and compare the two methods.
+
+```js
+const prices = [10, 20];
+
+prices.map === items.map; // true
+prices.map(price => price / 2); // [5, 10]
+```
+
+Both arrays share one function. How does it know which prices to halve? Calling it as `prices.map(...)` makes `prices` the value of [`this` inside the method](/p/javascript-this-explained). The lookup finds the function. The call tells it which array to work on.
+
+![AI-generated illustration. A search for map stops at Array.prototype. A search for a missing property keeps going until null.](/assets/prototype-chain-lookup.jpg)
+
+## Can you hide a method by accident?
+
+Picture a shop that adds a store map to its list of locations. While the image loads, someone gives the new property a placeholder.
+
+```js
+const stores = ["London", "Paris"];
+stores.map = undefined;
+
+Object.hasOwn(stores, "map"); // true
+"map" in stores; // true
+stores.map(city => city.toUpperCase()); // TypeError: stores.map is not a function
+```
+
+The first drawer now has a label that says `map`. JavaScript finds it, reads `undefined` and stops. Then you try to call `undefined`.
+
+That's called **shadowing**. You can prove the original method is still there by removing the label.
+
+```js
+delete stores.map;
+stores.map(city => city.toUpperCase()); // ["LONDON", "PARIS"]
+```
+
+You rarely need to delete anything in real code. Here, give the list and the image their own names from the start.
+
+```js
+const shop = {
+  cities: ["London", "Paris"],
+  mapImage: undefined,
+};
+```
+
+The next time a method goes missing on one instance of [a JavaScript class](/p/javascript-classes-are-functions), try the same check. Does that instance have a property with the method's name?
+
+## Say it in an interview
+
+> JavaScript looks for a property on the object first, then follows its prototype chain until it finds a match or reaches null. That's how arrays share one map method. An object's own property wins even when its value is undefined.
+
+## Cheat sheet
+
+| Question | Check |
+| --- | --- |
+| Does this array own the property? | `Object.hasOwn(items, "map")` |
+| Can JavaScript find it anywhere along the chain? | `"map" in items` |
+| What's the next object to check? | `Object.getPrototypeOf(items)` |
+| What does a read return if the search runs out of links? | `undefined` |
