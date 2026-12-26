@@ -90,11 +90,11 @@ Let the funny part come from the situation. A button that says "Almost there" fo
 - **Image captions:** alt text shows as the caption. Use it for the credit or for a point the image can't make alone. Don't describe the image.
 - **Cover image (every post):** `cover: /assets/<post-topic>-cover.jpg` in frontmatter. It's the hero image, card thumbnail and share image. Don't repeat it in the body. Same template for every post:
   - **Style:** flat editorial AI illustration with light grain. No stock photos, no text, no logos.
-  - **Color:** solid saturated royal-blue background (about `#1a2fd6`), figures in light blues and soft whites, **one** warm gold/orange accent.
+  - **Color:** white or `#F5F5F5` background with neutral surfaces. Reserve blue for outlines and small accents. Keep one warm gold or orange highlight. See `public/assets/nextjs-release-safety-net-cover.jpg`.
   - **Layout:** scene centered and filling most of the frame, with a calm margin around it. No empty half: the site never puts text on the cover, and the card thumbnail is only 88–120px wide, so the subject must read at that size. One or two figures or objects that act out the mental model.
   - **File:** 1200×630 JPEG, about 80–150 KB.
   - **Caption:** `coverAlt: "AI-generated illustration. <one line that adds the post's point>"`.
-  - **Prompt starter:** "Flat editorial vector illustration with subtle grain texture, wide banner. Solid saturated royal blue background. Palette of light blues and soft whites with a single warm gold accent glow. Centered composition, subject large and filling most of the frame with a calm margin: `<scene>`. Calm, modern tech-blog hero style, soft lighting, no text, no logos."
+  - **Prompt starter:** "Flat editorial vector illustration with subtle grain texture, wide banner. White or #F5F5F5 background, white and light gray surfaces, thin navy outlines, restrained blue accents and one warm gold highlight. Centered composition, subject large and filling most of the frame with a calm margin: `<scene>`. Calm, modern tech-blog hero style, soft lighting, no text, no logos."
 
 ---
 
