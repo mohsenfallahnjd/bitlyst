@@ -1,42 +1,62 @@
 ---
-title: "How Next.js Catches Slowdowns Before Release"
-summary: "Next.js runs 48 apps against daily builds. When a benchmark slips, an automated check tracks down the change and can hold up the next stable release."
-discussionPrompt: "Which page or action in your app would you benchmark before every framework upgrade?"
+title: "How Next.js Makes Upgrades Safer"
+summary: "A Next.js upgrade can change how your app handles images, how fast pages open and how AI tools work with your code. Here’s how the team checks all three."
+discussionPrompt: "What do you check first after upgrading Next.js in a production app?"
 publishedTime: "2026-12-26"
 postType: "news"
 cover: "/assets/nextjs-release-safety-net-cover.jpg"
 coverAlt: "AI-generated illustration. A magnifying glass picks out a sudden jump in bundle size across Next.js builds."
-tags: ["nextjs", "performance", "turbopack", "tooling"]
+tags: ["nextjs", "performance", "security", "ai", "tooling"]
 ---
 
-How much can you add to a Hello World app without touching a line of its code?
+Picture a store you built with Next.js a year ago. You’re happy with it. You read the release notes for the latest version and see a bunch of new features you don’t need.
 
-Between two preview builds of Next.js 16.5, the same starter app went from 20.4 KB to 21.7 KB. That was enough to trigger an alert. By the time the engineers opened Slack, they already had a link to the pull request that likely explained the extra bytes.
+Why upgrade?
 
-In a [December 10 write-up](https://nextjs.org/blog/how-nextjs-makes-your-apps-safer-faster-and-better-with-every-release), the Next.js team described how its **Release Safety Net** caught that increase and why the extra bytes were expected.
+Think about what happens every time someone opens a product page. Next.js might resize the product photo, render the page on the server and prepare the next page before the shopper clicks a link. You wrote the product page once. The framework keeps doing that work on every visit.
 
-## Where did the extra bytes come from?
+That’s how an upgrade can make your store faster or safer without you touching the product page. It’s also how an upgrade can slow down every visit.
 
-The team runs the same apps every day against successive preview builds, called canaries. For Hello World, the jump appeared between canary 66 and 67.
+In a [December 10 post](https://nextjs.org/blog/how-nextjs-makes-your-apps-safer-faster-and-better-with-every-release), the Next.js team explained how it checks what changes for the people who already depend on the framework.
 
-That narrows the search to the changes that landed between those builds. An automated agent tests a version halfway through the suspect changes. If the bundle has already grown, it searches the earlier half. Otherwise, it searches the later half. Repeating that process is called **bisection**.
+## What happens when a seller uploads a broken photo?
 
-The trail led to [pull request #101922](https://github.com/vercel/next.js/pull/101922). Turning on a cache setting by default meant Turbopack now wrote an extra 1,325 bytes of metadata into a build manifest, a file that describes the build output.
+Before Next.js can resize a photo, it has to read the file and turn its contents into pixels. That gives whoever supplied the file some control over how much work your server has to do. A specially crafted image could tie up the server while it tries to process it.
 
-On a bundle as small as Hello World’s, that showed up as a **6.5% increase**. The engineers expected the extra metadata. They could accept that cost and let the release proceed.
+Next.js 16.5 introduced a safe mode for image optimization. In that mode, the code that reads the image runs in an isolated environment with limits on memory and time. If the file takes too much work to process, the environment can stop the job.
 
-## What actually stopped a release?
+The seller might still need to upload a different photo. The benefit for everyone else is that one bad upload has a much smaller chance of exhausting the resources your store needs to serve shoppers.
 
-Another check spotted 17 KB of development code in a production server bundle. That worked out to a much smaller increase of 1.3%. This time the team held up the release for a fix.
+## Would anyone notice if each release got a little slower?
 
-That’s why the alert goes to people. A rule that blocked anything over 5% would have stopped Hello World and waved the development code straight through.
+Imagine shoppers click a product and wait a second for it to open. Now imagine five updates in a row each add a tiny delay. You might miss every individual change and still feel the difference when you go back to the original version.
 
-The team says it runs 48 apps, including large production projects, through these checks. It also times page transitions, tests form submissions and tracks how much memory servers use. A build can pass every functional test and still leave a visitor waiting longer after a click.
+The Next.js team runs 48 apps against preview versions of the framework. It measures things like how long a page takes to open, how quickly a form submits and how much memory the server uses.
 
-## Which check would you borrow?
+The tricky part is deciding when to trust the stopwatch. Run the exact same app twice on the same version and you’ll often get two different times.
 
-Picture an online store where shoppers open a product from the search results, then go back to compare prices. A test that loads a product URL directly skips the click shoppers make dozens of times.
+So the team runs the previous version twice to see how much the timing varies that day. If the new version looks unusually slow, the team repeats the test. When the slowdown holds up, an automated tool tracks down the code change that likely caused it. Engineers can then hold the release while they investigate.
 
-For your next upgrade, try that round trip on both versions. Keep the search results, device and cache state the same. Repeat the trip a few times to see how much the timing varies on each version.
+That still leaves those tiny delays. **Once a week, the team compares the newest preview directly with the current stable release.** That’s the jump you’d make when you upgrade, including all the little changes in between.
 
-If opening the product takes the same time but going back consistently takes longer, you’ve already narrowed the bug report down to one click.
+Ahead of Next.js 16.5, these checks caught a page transition in development that went from 941 milliseconds to just over a second. The team fixed it before the stable release shipped.
+
+## What if an AI coding assistant builds the next feature?
+
+Say you ask an assistant to add customer reviews below the product photo. The app builds, the reviews load and the assistant reports success.
+
+Then you try to buy something. Just as you tap “Add to cart,” the reviews appear above the button and push it down the page. Your finger lands on a review.
+
+The Next.js team ran into this gap in its own tests. Newer AI models could score 100% on small tasks covering individual Next.js features. When the team opened the finished apps in a browser, it still found pages that jumped around and screens that showed old data.
+
+So the team started asking assistants to build whole apps and checking the results in a browser. Watching how the assistants worked also revealed something the framework team could fix.
+
+When an error included a link to the Next.js website, assistants often kept searching the project files instead. Next.js 16.5 now includes about 300 error guides inside the installed package, right where the assistants were already looking.
+
+## What does that mean for your next upgrade?
+
+The Next.js team can check dozens of apps before a release. You know which parts of your own app would hurt most if they broke.
+
+For the store, try one purchase on the current version and repeat it on the upgrade preview. Use the same product and a slow connection. Watch where the buy button goes while the reviews load, then check that the cart updates after one tap.
+
+A successful build tells you the store can open. That last check tells you whether a shopper can still buy something.
