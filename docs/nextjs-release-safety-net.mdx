@@ -23,7 +23,9 @@ In a [December 10 post](https://nextjs.org/blog/how-nextjs-makes-your-apps-safer
 
 Before Next.js can resize a photo, it has to read the file and turn its contents into pixels. That gives whoever supplied the file some control over how much work your server has to do. A specially crafted image could tie up the server while it tries to process it.
 
-Next.js 16.5 introduced a safe mode for image optimization. In that mode, the code that reads the image runs in an isolated environment with limits on memory and time. If the file takes too much work to process, the environment can stop the job.
+Next.js 16.5 introduced an [experimental safe mode for image optimization](https://nextjs.org/blog/next-16-5#safe-mode-for-image-optimization). You need to enable it with `experimental.imgOptSafeMode` in your Next.js config. If your hosting platform handles image optimization itself, it may use its own protections instead.
+
+In safe mode, the code that reads the image runs in an isolated environment with limits on memory and time. If the file takes too much work to process, the environment can stop the job.
 
 The seller might still need to upload a different photo. The benefit for everyone else is that one bad upload has a much smaller chance of exhausting the resources your store needs to serve shoppers.
 
@@ -31,7 +33,7 @@ The seller might still need to upload a different photo. The benefit for everyon
 
 Imagine shoppers click a product and wait a second for it to open. Now imagine five updates in a row each add a tiny delay. You might miss every individual change and still feel the difference when you go back to the original version.
 
-The Next.js team runs 48 apps against preview versions of the framework. It measures things like how long a page takes to open, how quickly a form submits and how much memory the server uses.
+To catch these changes before a stable release, the team built the **Next.js Release Safety Net**. It runs daily benchmarks across 48 example and production-scale apps, measuring things like how long a page takes to open, how quickly a form submits and how much memory the server uses.
 
 The tricky part is deciding when to trust the stopwatch. Run the exact same app twice on the same version and you’ll often get two different times.
 
@@ -47,9 +49,11 @@ Say you ask an assistant to add customer reviews below the product photo. The ap
 
 Then you try to buy something. Just as you tap “Add to cart,” the reviews appear above the button and push it down the page. Your finger lands on a review.
 
-The Next.js team ran into this gap in its own tests. Newer AI models could score 100% on small tasks covering individual Next.js features. When the team opened the finished apps in a browser, it still found pages that jumped around and screens that showed old data.
+The Next.js team ran into this gap in its own tests. Newer AI models could score 100% on small tasks covering individual Next.js features, with up to four attempts per task. When the team opened the finished apps in a browser, it still found pages that jumped around and screens that showed old data.
 
-So the team started asking assistants to build whole apps and checking the results in a browser. Watching how the assistants worked also revealed something the framework team could fix.
+So the team started asking assistants to work on whole apps and checking the results in a browser. The new tests also count a task as successful only if it passes on the first attempt. On those harder tests, even the most capable models scored between 8% and 42%.
+
+Watching how the assistants worked also revealed something the framework team could fix.
 
 When an error included a link to the Next.js website, assistants often kept searching the project files instead. Next.js 16.5 now includes about 300 error guides inside the installed package, right where the assistants were already looking.
 
@@ -59,4 +63,4 @@ The Next.js team can check dozens of apps before a release. You know which parts
 
 For the store, try one purchase on the current version and repeat it on the upgrade preview. Use the same product and a slow connection. Watch where the buy button goes while the reviews load, then check that the cart updates after one tap.
 
-A successful build tells you the store can open. That last check tells you whether a shopper can still buy something.
+A successful build tells you the store compiled. That last check tells you whether a shopper can still buy something.
