@@ -1,0 +1,78 @@
+---
+title: "JavaScript Array.fill() — Why Every Row Changes"
+summary: "JavaScript’s Array.fill() gives every slot the same row. See why one move fills a whole column and how Array.from() creates independent rows."
+publishedTime: "2026-12-30"
+level: "beginner"
+cover: "/assets/javascript-array-fill-cover.jpg"
+coverAlt: "AI-generated illustration. Three arrows point to one tray, so every row shows the same move."
+series: "js-plot-twists"
+seriesOrder: 7
+tags: ["javascript", "arrays", "gotchas"]
+---
+
+You build a tic-tac-toe board with JavaScript’s `Array.fill()`. You play the top middle square and win on your first move.
+
+```js
+const board = Array(3).fill([".", ".", "."])
+board[0][1] = "X"
+
+console.log(board.map(row => row.join(""))) // [".X.", ".X.", ".X."]
+```
+
+How did one move fill the whole middle column?
+
+## How many rows did you make?
+
+Pull the row out of the first line and give it a name. The code does exactly the same thing.
+
+```js
+const row = [".", ".", "."]
+const board = Array(3).fill(row)
+
+console.log(board[0] === board[1]) // true
+```
+
+JavaScript creates the row once, before `fill()` runs. Then `fill()` puts that same array in all three slots. You could write the board by hand as `[row, row, row]`.
+
+Picture **three arrows pointing to one tray**. Each arrow is a reference, a way to reach the tray.
+
+When you write `board[0][1] = "X"`, you follow the first arrow and put an X in the middle compartment. Follow the second arrow to check your opponent’s options and you’re looking at the very same X.
+
+## Give each row its own tray
+
+Move the brackets that create the row inside a function. `Array.from()` calls that function once for each slot.
+
+```js
+const board = Array.from({ length: 3 }, () => [".", ".", "."])
+board[0][1] = "X"
+
+console.log(board[0] === board[1]) // false
+console.log(board.map(row => row.join(""))) // [".X.", "...", "..."]
+```
+
+Each call creates a fresh array. That’s the part that matters. If you wrote `() => row` with the same `row` as before, all three arrows would still point to one tray.
+
+You can even use `() => Array(3).fill(".")` here. Sharing the dots is fine because strings are immutable. Playing a move replaces a dot in one tray.
+
+## What if you replace a whole row?
+
+Go back to the original board. This time you replace the first row, then play an O in the second.
+
+```js
+const board = Array(3).fill([".", ".", "."])
+board[0] = [".", "X", "."]
+board[1][0] = "O"
+
+console.log(board.map(row => row.join("")))
+```
+
+Which rows show the O? How many trays are there now?
+
+<details>
+<summary>Check your answer</summary>
+
+You get `[".X.", "O..", "O.."]`. There are two trays. Assigning to `board[0]` redirects the first arrow to a fresh tray. The second and third arrows still point to the original tray, so both show the O.
+
+The same question comes up when [a shallow copy shares nested objects](/p/deep-vs-shallow-copy). Which arrows still point to the original?
+
+</details>

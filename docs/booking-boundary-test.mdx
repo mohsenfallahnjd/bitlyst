@@ -1,0 +1,92 @@
+---
+title: "Would You Merge a One-Line Fix That Passes Every Test?"
+seoTitle: "Boundary Testing in Code Review — Two Passing Fixes"
+summary: "Try a boundary testing puzzle. Two booking fixes pass every test. Find the input that splits them, then ask the question that decides which one to merge."
+publishedTime: "2026-12-30"
+publishOrder: 1
+level: "beginner"
+tags: ["testing", "javascript", "code-review"]
+cover: "/assets/booking-boundary-test-cover.jpg"
+coverAlt: "AI-generated illustration. Two bookings meet at a seam the tests never touch."
+---
+
+You’re reviewing a fix for a meeting room calendar. Two teams managed to book the same room for the same hour. Both fixes below prevent that. Both pass every test. Which one would you merge?
+
+Bookings arrive in order of start time. You only need to check whether the next meeting starts too early. Times are minutes after 9 AM.
+
+```js
+const fixA = (end, nextStart) => nextStart < end
+const fixB = (end, nextStart) => nextStart <= end
+```
+
+Here’s the entire test suite. A result of `true` means the calendar should reject the second booking.
+
+```js
+function check(conflicts) {
+  console.assert(conflicts(60, 0) === true, "Same start")
+  console.assert(conflicts(60, 45) === true, "15 minutes of overlap")
+  console.assert(conflicts(60, 75) === false, "15 minutes free")
+}
+
+check(fixA)
+check(fixB)
+```
+
+You get **one more test**. Keep the first meeting at 9 to 10. What time would you pick for the second meeting, and what would you ask the person who runs the rooms?
+
+<details>
+<summary>Show the case that splits the fixes</summary>
+
+Start the next meeting at exactly 10 AM.
+
+```js
+console.log(fixA(60, 60)) // false — accept
+console.log(fixB(60, 60)) // true  — reject
+```
+
+The two operators agree on every earlier and later start. You could add a hundred more examples with a gap or an overlap and still merge either fix.
+
+Here’s the review comment to leave before you write the expected result.
+
+> If my booking ends at 10, can the next team walk in at 10?
+
+</details>
+
+## What does the room promise?
+
+For this calendar, the room is available the minute your booking ends. The 9 AM team gets the minutes from 9:00 through 9:59. The 10:00 minute belongs to the next team.
+
+That gives you the missing test. Add it inside `check`.
+
+```js
+console.assert(conflicts(60, 60) === false, "Back-to-back meetings are allowed")
+```
+
+Fix A passes. Fix B rejects the booking. Now the next reviewer can read the test name and tell you why the equals sign matters.
+
+This is **boundary testing**. Find the point where the answer should change, then try the values on either side and the point itself. Here that’s 9:59, 10:00 and 10:01.
+
+## A week later, the room gets a coffee machine
+
+The office now needs five full minutes between meetings for cleanup. Someone suggests switching to Fix B. It rejects the 10:00 booking, and the 10:05 booking goes through.
+
+Would you approve it? Pick one start time that proves your answer.
+
+<details>
+<summary>Check your review</summary>
+
+Try 10:01. Fix B accepts it because `61 <= 60` is false. That leaves one minute to clean the room.
+
+Move the boundary to the moment the room is ready.
+
+```js
+const conflicts = (end, nextStart) => nextStart < end + 5
+
+console.log(conflicts(60, 64)) // true  — still cleaning
+console.log(conflicts(60, 65)) // false — ready
+console.log(conflicts(60, 66)) // false — ready
+```
+
+The old back-to-back test should fail now. Its name tells you exactly which promise the office changed.
+
+</details>
