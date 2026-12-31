@@ -94,6 +94,8 @@ WHERE id = 1 AND stock > 0;
 
 If zero rows are updated, the item is out of stock — no second runner can slip in between. For multi-step workflows (like charging a card), combine a **database transaction** with an **idempotency key** so duplicate requests don't double-charge.
 
+For a worked example, try [saving the same draft from two tabs](/p/lost-update) and see which edit survives.
+
 ## Say it in an interview
 
 > "A race condition happens when two operations overlap on the same shared state and the outcome depends on which one finishes last. On the frontend, you fix it by cancelling or ignoring stale requests — like with `AbortController` in a `useEffect` cleanup. On the backend, you eliminate the gap between reading and writing using atomic updates, database locks, or idempotency keys."

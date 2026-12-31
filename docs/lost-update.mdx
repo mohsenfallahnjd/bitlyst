@@ -1,0 +1,119 @@
+---
+title: "Can you tell which tab wrote the last sentence?"
+seoTitle: "Lost Updates in Autosave — Why Two Tabs Say Saved"
+summary: "A lost update happens when an old copy saves over a newer edit. A revision check lets the editor catch the conflict and keep your unsaved text."
+publishedTime: "2026-12-31"
+level: "intermediate"
+series: "engineering"
+seriesOrder: 5
+cover: "/assets/lost-update-cover.jpg"
+coverAlt: "AI-generated illustration. Both tabs say Saved, but only one copy includes the last sentence."
+tags: ["autosave", "concurrency", "system-design"]
+---
+
+You can reproduce a lost update with two tabs and an invitation short enough to fit on a sticky note.
+
+> Dinner at 7.
+>
+> Use the side door.
+
+In **tab A**, you change 7 to 8. Autosave sends the draft, but the request gets delayed.
+
+In **tab B**, you add “The code is 42.” to the second paragraph. That save goes through right away. A moment later, A's request finally arrives. Both tabs say **Saved**.
+
+You open the invitation in a third tab. What time is dinner, and can you get in?
+
+## Who took out the door code?
+
+Each tab sends the whole invitation. Here's what the server stores after each request, in the order it receives them.
+
+| Save | First paragraph | Second paragraph |
+| --- | --- | --- |
+| B arrives first | Dinner at 7. | Use the side door. The code is 42. |
+| A arrives last | Dinner at 8. | Use the side door. |
+
+Dinner is at 8. You'll have to knock.
+
+Look at the second paragraph A sent. You never touched it, but **saving the whole draft writes the untouched paragraphs too**. To the server, A's copy looks exactly like one where you deliberately deleted the code.
+
+That's how B can truthfully say “Saved” while showing a sentence nobody else can see. The badge tells you the server accepted B's copy once. Open a fresh tab to see what survived.
+
+## What if each tab says which copy it edited?
+
+Give the original invitation a number, revision 1. Both tabs now send one extra piece of information with their draft. Each says, “Save this only if revision 1 is still current.”
+
+B arrives first. The server accepts it and moves the invitation to revision 2. A arrives with the same request as before, still based on revision 1. This time the server refuses it.
+
+Here's what you should see after that refusal.
+
+- **Fresh tab** — Dinner at 7. Use the side door. The code is 42.
+- **Tab A** — Dinner at 8. Use the side door. **Unsaved changes. Review the newer draft.**
+
+Keep A's text on screen. If the editor automatically reloads revision 2, the new dinner time disappears before you can do anything about it.
+
+Open revision 2 alongside A's copy, change 7 to 8 on the version with the code, and save against revision 2. Now everyone can get in at 8.
+
+This is **optimistic concurrency control**. Both tabs edit freely, and the server checks for a conflict when they save. The check and the write have to happen in one indivisible step. Otherwise two requests could both pass the check before either writes.
+
+## Replay the two saves
+
+Paste this into a browser console. The array fixes the delivery order so you can reproduce the delay without racing between tabs.
+
+```js
+function replay(checkRevision) {
+  let revision = 1
+  let saved = "Dinner at 7. Use the side door."
+  const a = { tab: "A", base: revision, text: saved.replace("7", "8") }
+  const b = { tab: "B", base: revision, text: saved + " The code is 42." }
+
+  for (const edit of [b, a]) {
+    if (checkRevision && edit.base !== revision) {
+      console.log(edit.tab, "Unsaved", edit.text)
+      continue
+    }
+    saved = edit.text
+    revision++
+    console.log(edit.tab, "Saved", revision)
+  }
+  return saved
+}
+
+console.log(replay(false)) // Dinner at 8. Use the side door.
+console.log(replay(true))  // Dinner at 7. Use the side door. The code is 42.
+```
+
+To test your own editor, hold A's request **before it reaches the server** in a test environment. Release it once B says Saved. Delaying only A's response changes when the badge appears, which can leave the write order untouched.
+
+## What if A gets there first?
+
+Change `[b, a]` to `[a, b]` and keep the revision check on. Which tab should show a warning? Where can you still find the code?
+
+<details>
+<summary>Check your answer</summary>
+
+A saves dinner at 8 as revision 2. B still has revision 1 as its starting point, so B gets the warning. The code exists only in B's unsaved copy. You can add it to revision 2 and save again.
+
+</details>
+
+<DeepDive>
+
+### How to check the revision in one database write
+
+With a separate read and write, another save can slip between them. That's a [race condition](/p/race-condition-explained). In PostgreSQL you can put the condition in the update itself.
+
+```sql
+UPDATE drafts
+SET body = $1, revision = revision + 1
+WHERE id = $2 AND revision = $3
+RETURNING revision;
+```
+
+Pass the submitted text, the draft ID and the revision the tab edited. A returned row gives the tab its new revision. If no row comes back, the draft may have changed or disappeared. Keep the local edit while you check.
+
+### Why a blind retry loses the sentence again
+
+Suppose A fetches revision 2, copies the number onto its old request and retries. The check passes. The code disappears.
+
+The revision has to identify the copy you actually edited. Changing the number alone tells the server you've seen the door code and decided to take it out.
+
+</DeepDive>

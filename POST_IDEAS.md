@@ -10,7 +10,7 @@ Each idea: working title, **series** (slug from `lib/series.ts`, or —), the me
 
 Start with a prediction readers can make. Publish the smallest reproduction, the evidence that settled the question, and one change that could make the prediction come out differently.
 
-- [ ] **Can you tell which tab wrote the last sentence?** — `engineering`
+- [x] **Can you tell which tab wrote the last sentence?** — `engineering`
   - Model: two editors can each have a perfectly good save history and still lose a sentence between them.
   - Experiment: open one draft in two tabs, edit different paragraphs, then deliver the saves in reverse order. Replay the same edits with a revision check and show both the saved text and the losing tab.
   - Why: readers get a repeatable test for what their own “Saved” badge promises.
